@@ -1,179 +1,222 @@
 from pathlib import Path
 import argparse
-from reportlab.pdfgen import canvas
+
+import fitz
+from pypdf import PdfReader
+from reportlab.lib.colors import HexColor
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfgen import canvas
 from reportlab.platypus import Paragraph
-from reportlab.lib.styles import ParagraphStyle
-from reportlab.lib.colors import HexColor
-from pypdf import PdfReader
-import fitz
 
-ap = argparse.ArgumentParser()
-ap.add_argument('--output', type=Path, default=Path(__file__).with_name('KADO-RCK.pdf'))
-ap.add_argument('--render-dir', type=Path)
-args = ap.parse_args()
+
+parser = argparse.ArgumentParser()
+parser.add_argument('--output', type=Path, default=Path('KADO-RCK.pdf'))
+parser.add_argument('--render-dir', type=Path)
+args = parser.parse_args()
 args.output.parent.mkdir(parents=True, exist_ok=True)
+
 pdfmetrics.registerFont(TTFont('Noto', '/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf'))
 pdfmetrics.registerFont(TTFont('NotoBold', '/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf'))
 pdfmetrics.registerFontFamily('Noto', normal='Noto', bold='NotoBold')
-W, H = 960, 540
+
+W, H = A4
 INK = '#20382F'
-MUTED = '#52665C'
 GREEN = '#2B654E'
+MUTED = '#52665C'
 PAPER = '#F7F6EF'
 PALE = '#E7EEE4'
 LIME = '#DCE9A8'
-SOCHI = 'https://rcckk.ru/luchshie-praktiki/sochi-park-otel-tipovye-resheniya-dlya-povysheniya-proizvoditelnosti-uborki-nomerov-za-schet-optimiz/'
-KURGAN = 'https://rcckk.ru/media/novosti/kurganinskiy-kombinat-prodolzhaet-optimizirovat-protsess-razgruzki-sakharnoy-svekly/'
+WHITE = '#FFFFFF'
+SRC_RCK = 'https://rcckk.ru/media/novosti/shest-let-v-dvizhenii-kak-komanda-rtsk-menyaet-kulturu-proizvoditelnosti-na-kubani/'
+SRC_YUGSNAB = 'https://rcckk.ru/luchshie-praktiki/yugsnab/'
+SRC_JKH = 'https://rcckk.ru/media/novosti/obshchiy-ekonomicheskiy-effekt-ot-optimizatsii-raboty-predpriyatiy-zhkkh-kubani-prevysil-56-mln-rubl/'
+SRC_SOCHI = 'https://rcckk.ru/luchshie-praktiki/sochi-park-otel-tipovye-resheniya-dlya-povysheniya-proizvoditelnosti-uborki-nomerov-za-schet-optimiz/'
 MAIL = 'mailto:kwentin3@mail.ru'
 TG = 'https://t.me/kado_agi'
-c = canvas.Canvas(str(args.output), pagesize=(W, H))
-c.setTitle('КАДО × РЦК. Опыт команды в следующих проектах')
+
+c = canvas.Canvas(str(args.output), pagesize=A4)
+c.setTitle('КАДО для РЦК Краснодарского края — работающие улучшения')
 c.setAuthor('КАДО')
-c.setSubject('Предложение о сотрудничестве для обсуждения')
+c.setSubject('Предложение к обсуждению')
 
-def rect(x, top, width, height, color):
+
+def box(x, y, width, height, color):
+    assert 0 <= x and x + width <= W and 0 <= y and y + height <= H
     c.setFillColor(HexColor(color))
-    c.rect(x, H-top-height, width, height, stroke=0, fill=1)
+    c.rect(x, H-y-height, width, height, stroke=0, fill=1)
 
-def text(value, x, top, width, size=20, color=INK, bold=False, leading=None):
-    style = ParagraphStyle('p', fontName='NotoBold' if bold else 'Noto', fontSize=size,
-                           leading=leading or size*1.28, textColor=HexColor(color))
-    p = Paragraph(value, style)
-    _, height = p.wrap(width, H)
-    assert top+height < H-8, (value, top, height)
-    p.drawOn(c, x, H-top-height)
-    return top+height
 
-def line(y, color='#CED7CE'):
+def para(value, x, y, width, size=12, color=INK, bold=False, leading=None, bottom=775):
+    assert x >= 0 and x + width <= W-20, (x, width)
+    style = ParagraphStyle(
+        'p', fontName='NotoBold' if bold else 'Noto', fontSize=size,
+        leading=leading or size*1.35, textColor=HexColor(color),
+    )
+    paragraph = Paragraph(value, style)
+    _, height = paragraph.wrap(width, H)
+    assert y+height <= bottom, (value[:65], y, height, bottom)
+    paragraph.drawOn(c, x, H-y-height)
+    return y+height
+
+
+def rule(y, x1=39, x2=None, color='#CBD6CB'):
     c.setStrokeColor(HexColor(color))
     c.setLineWidth(.7)
-    c.line(48, H-y, 912, H-y)
+    c.line(x1, H-y, x2 or W-39, H-y)
 
-def link(label, url, x, top, width, size=12, color=GREEN):
-    end = text(label, x, top, width, size, color)
-    underline_width = min(pdfmetrics.stringWidth(label, 'Noto', size), width)
+
+def link(label, url, x, y, max_width, size=9.3, color=GREEN, bottom=775):
+    end = para(label, x, y, max_width, size, color, bottom=bottom)
+    actual = pdfmetrics.stringWidth(label, 'Noto', size)
+    assert actual <= max_width, (label, actual, max_width)
     c.setStrokeColor(HexColor(color))
-    c.setLineWidth(.8)
-    c.line(x, H-end+2, x+underline_width, H-end+2)
-    c.linkURL(url, (x, H-end-2, x+underline_width, H-top+2), relative=0, thickness=0)
+    c.setLineWidth(.6)
+    c.line(x, H-end+1, x+actual, H-end+1)
+    c.linkURL(url, (x, H-end-2, x+actual, H-y+2), relative=0, thickness=0)
+    return end
 
-def header(page, dark=False):
-    fg = PAPER if dark else INK
-    rect(0, 0, W, H, INK if dark else PAPER)
-    text('КАДО', 48, 25, 150, 14, fg, True)
-    text('Для команды РЦК Краснодарского края', 555, 27, 357, 11, fg)
-    text('Предложение для обсуждения • 9 декабря 2026', 48, 511, 660, 10, LIME if dark else MUTED)
-    text(f'{page} / 6', 866, 511, 55, 10, LIME if dark else MUTED)
 
-header(1, True)
-text('Как использовать опыт РЦК<br/>в следующих проектах', 48, 89, 870, 40, PAPER, True, 48)
-text('Предлагаем соединить ваши методики повышения<br/>производительности с нашей практикой автоматизации.', 48, 220, 864, 23, PAPER, leading=31)
-line(312, '#536C5B')
-text('Больше времени на работу с предприятием.<br/>Накопленные решения — в помощь коллегам.', 48, 337, 864, 25, LIME, True, 34)
-text('КАДО — команда автоматизации и корпоративных ИИ-сред.<br/>Настраиваем рабочие инструменты, обучаем и сопровождаем.', 48, 437, 864, 17, PAPER, leading=24)
-c.showPage()
+def frame(page):
+    box(0, 0, W, H, PAPER)
+    para('КАДО', 39, 25, 104, 13, INK, True, bottom=60)
+    para('Для РЦК Краснодарского края', 181, 27, 210, 9.5, INK, bottom=60)
+    para('Предложение к обсуждению', 410, 27, 146, 9, MUTED, bottom=60)
+    rule(58)
+    rule(778)
+    para('9 декабря 2026', 39, 790, 95, 8, MUTED, bottom=832)
+    para('Роман Разумный, КАДО · автоматизация процессов', 145, 790, 315, 8, MUTED, bottom=832)
+    para(f'{page:02d} / 03', 502, 790, 55, 8, MUTED, bottom=832)
+    link('kwentin3@mail.ru', MAIL, 39, 809, 135, 8.7, bottom=832)
+    link('t.me/kado_agi', TG, 194, 809, 118, 8.7, bottom=832)
 
-header(2)
-text('Что мы увидели в ваших кейсах', 48, 77, 864, 33, INK, True)
-text('Изучили открытые материалы РЦК Кубани перед подготовкой предложения.', 48, 128, 864, 17, MUTED)
-rect(48, 180, 416, 211, PALE)
-rect(488, 180, 424, 211, PALE)
-text('«Сочи Парк Отель»', 68, 199, 376, 22, INK, True)
-text('Хранение на этажах, стандарты работы горничных и обучение. В опубликованном кейсе время уборки снизилось с 90 до 48 минут.', 68, 243, 376, 19, leading=27)
-link('Источник: rcckk.ru, 21.11.2025', SOCHI, 68, 362, 376)
-text('Курганинский комбинат', 508, 199, 384, 22, INK, True)
-text('Листы наблюдений, карты состояния и план мероприятий. РЦК связывает работу на площадке с обучением команды и передачей опыта.', 508, 243, 384, 19, leading=27)
-link('Источник: rcckk.ru, 06.10.2026', KURGAN, 508, 362, 384)
-text('Наш вывод для сотрудничества', 48, 416, 864, 16, GREEN, True)
-text('Есть смысл помогать команде связывать замеры, решения и стандарты,<br/>а затем находить и применять этот опыт в следующем проекте.', 48, 446, 864, 20, INK, leading=27)
-c.showPage()
 
-header(3)
-text('Три задачи для совместной работы', 48, 77, 864, 33, INK, True)
-text('Предлагаем обсудить три направления и выбрать наиболее полезное для команды.', 48, 128, 864, 17, MUTED)
+frame(1)
+para('Улучшения работают дальше', 39, 88, 520, 29, INK, True, 37, bottom=145)
+para(
+    'Поможем РЦК закреплять изменения в ежедневной работе предприятий и переносить полезные решения в следующие проекты.',
+    39, 146, 510, 14, INK, leading=21, bottom=205,
+)
+rule(212)
+para('Что мы узнали о работе РЦК', 39, 230, 510, 15, GREEN, True, bottom=260)
+para(
+    'По данным центра, его эксперты работали вместе с 336 предприятиями. РЦК расширяет практику в туризме и социальной сфере: всё важнее передавать методику и опыт между разными площадками.',
+    39, 263, 516, 12, INK, leading=17, bottom=329,
+)
+para(
+    'На SIFT ваши коллеги рассказали, что ведут проекты в Excel, отметили сложности сопровождения и интерес к ИИ. Хотим проверить на одном проекте, сколько времени уходит на повторную сверку материалов и где теряется переход от плана к действию сотрудника.',
+    39, 336, 516, 12, INK, leading=17, bottom=406,
+)
+link('Источник: обзор РЦК от 06.10.2026, rcckk.ru', SRC_RCK, 39, 418, 425, 9.2, bottom=437)
+rule(441)
+para('Одна цель — доводить улучшение до результата', 39, 458, 516, 15, GREEN, True, bottom=489)
+
 cards = [
-    ('Сверка материалов<br/>проекта', 'Изменились замеры. Нужно сверить показатели в карте потока, карточке и отчёте.',
-     'Находим расхождения и показываем, какие исходные данные нужно проверить.',
-     'Меньше повторной сверки перед самопроверкой.'),
-    ('Опыт прошлых проектов', 'Для нового потока нужен похожий кейс, стандарт работы или способ замера.',
-     'Подбираем материалы с источниками. Эксперт проверяет их применимость.',
-     'Быстрее находить решения и передавать опыт.'),
-    ('Внедрение на предприятии', 'В плане улучшений — сбор показателей, передача заявок или контроль исполнения.',
-     'Автоматизируем выбранную операцию в действующих системах предприятия.',
-     'Согласованное улучшение работает на практике.')
+    (39, 'Внедрить', 'Согласованное изменение становится частью ежедневной работы сотрудника.'),
+    (215, 'Проверить', 'Замеры показывают, что время процесса или выработка изменились.'),
+    (391, 'Повторить', 'Опыт можно применить в следующем проекте с учётом условий площадки.'),
 ]
-for x, (title, situation, action, benefit) in zip([48, 344, 640], cards):
-    rect(x, 181, 272, 315, PALE)
-    end = text(title, x+18, 198, 236, 20, INK, True, 25)
-    text(situation, x+18, 263, 236, 16, INK, leading=22)
-    text(action, x+18, 365, 236, 16, INK, leading=22)
-    text(benefit, x+18, 445, 236, 14, GREEN, True, 19)
+for x, title, body in cards:
+    box(x, 503, 164, 148, PALE)
+    para(title, x+13, 520, 138, 14, INK, True, bottom=551)
+    para(body, x+13, 555, 138, 11, INK, leading=16, bottom=643)
+
+box(39, 660, W-78, 87, INK)
+para('Работающий результат виден после внедрения', 55, 676, W-110, 13.8, LIME, True, bottom=705)
+para('Технический инструмент полезен, если помогает сохранять новый порядок и подтверждать эффект.', 55, 705, W-110, 10.8, WHITE, leading=15, bottom=741)
 c.showPage()
 
-header(4)
-text('Что уже сделали в КАДО', 48, 77, 864, 34, INK, True)
-text('Два примера из действующего корпоративного портала для сотрудников.', 48, 130, 864, 18, MUTED)
-rect(48, 183, 416, 179, PALE)
-rect(488, 183, 424, 179, PALE)
-text('Документы из рабочего чата', 68, 202, 376, 20, INK, True)
-text('Сотрудник получает готовый Word из заметки. Также настроили правку корпоративной презентации по существующему шаблону с сохранением исходных слайдов.', 68, 241, 376, 16.5, leading=23)
-text('Расходы на использование ИИ', 508, 202, 384, 20, INK, True)
-text('В том же портале внедрили учёт и лимиты расходов для 31 сотрудника. Администратор управляет ими из чата, сотрудник видит стоимость ответа.', 508, 241, 384, 16.5, leading=23)
-text('Ваша часть', 48, 387, 180, 18, GREEN, True)
-text('Методика, проверка выводов, выбор улучшений для предприятия.', 232, 387, 680, 18, leading=25)
-text('Наша часть', 48, 429, 180, 18, GREEN, True)
-text('Настройка инструмента, подключения, обучение и сопровождение.', 232, 429, 680, 18, leading=25)
-text('Сначала проверяем, что умеют ваши системы. Для новой задачи выбираем самый простой работающий способ.', 48, 476, 864, 12, MUTED, leading=16)
+
+frame(2)
+para('Цифровой шаг закрепляет улучшение', 39, 87, 517, 25, INK, True, 32, bottom=145)
+para('Два ваших кейса показывают, как новый порядок входит в повседневную работу.', 39, 140, 515, 11.5, MUTED, bottom=177)
+
+box(39, 181, 250, 189, PALE)
+box(306, 181, 250, 189, PALE)
+para('ЮГСНАБ · склад', 54, 197, 220, 14, INK, True, bottom=226)
+para(
+    'После зонирования маршрутная ведомость автоматически ведёт комплектовщика по расположению товаров. Это помогает следовать новому порядку при каждой сборке.',
+    54, 234, 218, 11, INK, leading=15.5, bottom=337,
+)
+link('Кейс РЦК: ЮГСНАБ, rcckk.ru', SRC_YUGSNAB, 54, 346, 220, 9, bottom=365)
+para('ЖКХ · диспетчерская', 321, 197, 220, 14, INK, True, bottom=226)
+para(
+    'В Мостовском районе электронный журнал заменил прежний учёт заявок. Общий список помогает сотрудникам видеть ход обращений. Результат опубликован по проекту в целом.',
+    321, 234, 218, 11, INK, leading=15.5, bottom=337,
+)
+link('Кейс РЦК: ЖКХ, rcckk.ru', SRC_JKH, 321, 346, 220, 9, bottom=365)
+
+para('Что это значит для РЦК', 39, 386, 515, 13.8, GREEN, True, bottom=414)
+para(
+    'Маршрутная ведомость помогает следовать новому порядку, а журнал сохраняет ход заявок. Для каждого проекта отдельно выбираем, что измерять и как подтверждать результат.',
+    39, 413, 516, 11.2, INK, leading=16, bottom=466,
+)
+
+box(39, 474, W-78, 270, INK)
+para('Пример для гостиничного потока', 55, 489, 485, 16, LIME, True, bottom=518)
+para('Возможный сценарий по опубликованному кейсу уборки номера', 55, 514, 485, 9.5, PAPER, bottom=535)
+steps = [
+    (541, 'Вход', 'Согласованный стандарт комплектования тележки и ежедневные отметки о недостаче.'),
+    (582, 'КАДО', 'Настраиваем журнал отметок и сводку повторных отклонений в доступном инструменте.'),
+    (623, 'Отель', 'Старшая горничная подтверждает записи и организует пополнение.'),
+    (664, 'РЦК', 'Эксперт сравнивает повторный замер с исходным и проверяет, сохраняется ли новый порядок.'),
+]
+for y, title, body in steps:
+    para(title, 55, y, 58, 10.5, LIME, True, bottom=y+36)
+    para(body, 116, y, 421, 10.5, PAPER, leading=14, bottom=y+39)
+para('Отметки и расчёты можно вести обычной формой. ИИ пригодится для разбора свободных заметок и поиска похожих случаев.', 55, 710, 485, 9.2, LIME, leading=12, bottom=740)
+link('Основа примера: «Сочи Парк Отель», rcckk.ru', SRC_SOCHI, 55, 749, 380, 8.8, bottom=764)
 c.showPage()
 
-header(5)
-text('Наработки остаются у команды', 48, 77, 864, 33, INK, True)
-rows = [
-    (156, 'Общие инструкции', 'Методики, шаблоны, база знаний и правила помощников хранятся в рабочей среде команды. Удачный порядок работы можно передать коллеге.'),
-    (264, 'Умение развивать', 'Обучаем сотрудников проверять ответы, менять инструкции и применять сценарий в следующем проекте. Настройки и порядок сопровождения передаём команде.'),
-    (372, 'Где работает инструмент', 'Вместе выбираем, где хранятся материалы и куда уходят запросы к ИИ. Учитываем права доступа, возможность забрать наработки и сменить сервис ИИ.')
-]
-for top, title, body in rows:
-    line(top-12)
-    text(title, 48, top, 230, 20, GREEN, True, 26)
-    text(body, 300, top, 612, 19, INK, leading=26)
-text('Новые задачи подключаем так, чтобы рабочий инструмент можно было обновлять и поддерживать.', 48, 480, 864, 12, MUTED)
-c.showPage()
 
-header(6)
-text('Что сейчас полезнее вашей команде?', 48, 77, 864, 32, INK, True)
-text('Достаточно ответить одной строкой — подготовимся по выбранной теме.', 48, 128, 864, 18, MUTED)
-items = [
-    ('01', 'Подготовка и проверка<br/>материалов проекта'),
-    ('02', 'Использование накопленных<br/>практик и методик'),
-    ('03', 'Помощь предприятиям<br/>с внедрением улучшений')
+frame(3)
+para('КАДО берёт техническую часть', 39, 87, 517, 26, INK, True, 33, bottom=142)
+para(
+    'Мы настраиваем рабочие инструменты, обучаем сотрудников и сопровождаем их работу. Предлагаем разделить роли: РЦК ведёт методику, предприятие меняет процесс, мы берём техническую часть.',
+    39, 143, 517, 11.7, INK, leading=17, bottom=211,
+)
+
+trust = [
+    (219, '01', 'Понимаем задачу', 'Проследили путь от наблюдения и замера до плана и повторной проверки. В действующем корпоративном портале настроили подготовку документов; в другой рабочей среде проверили подключения к 1С и Битрикс24.'),
+    (322, '02', 'Начинаем без доступов', 'Начать можно с открытого кейса или обезличенной выгрузки, без интеграций и доступа к системам. Правила обработки согласуем заранее; данные и история работы остаются у команды.'),
+    (425, '03', 'Передаём работу команде', 'Настраиваем выбранный шаг и проверяем его с сотрудниками. Инструкции, навыки помощника и база знаний остаются у команды; модель можно менять. Учим применять их в следующих проектах.'),
 ]
-for top, (num, title) in zip([194, 271, 348], items):
-    text(num, 48, top+3, 50, 20, GREEN, True)
-    text(title, 107, top, 425, 21, INK, True, 28)
-rect(575, 186, 337, 235, INK)
-text('Разговор на 20–30 минут', 597, 206, 293, 21, PAPER, True, 28)
-text('Разберём один пример и способ проверить результат. Для задач на предприятии подключим его команду.', 597, 259, 293, 18, PAPER, leading=25)
-text('При желании пришлём короткую анкету.', 597, 379, 293, 13, LIME, leading=18)
-line(448)
-text('Роман Разумный, КАДО', 48, 465, 300, 17, INK, True)
-link('kwentin3@mail.ru', MAIL, 367, 465, 220, 17)
-link('t.me/kado_agi', TG, 716, 465, 196, 17)
+for y, num, title, body in trust:
+    rule(y-12)
+    para(num, 39, y, 43, 16, GREEN, True, bottom=y+34)
+    para(title, 88, y, 468, 13.7, INK, True, bottom=y+28)
+    para(body, 88, y+29, 466, 10.8, INK, leading=15.2, bottom=y+96)
+
+box(39, 526, W-78, 112, PALE)
+para('Как проверим пользу', 55, 540, 485, 14, GREEN, True, bottom=568)
+para(
+    '<b>До предложения:</b> на открытом кейсе покажем, какие данные и действия нужны; на согласованной выгрузке оценим полноту сводки и время её подготовки.',
+    55, 569, 485, 10.5, INK, leading=14.5, bottom=605,
+)
+para(
+    '<b>На реальном цикле:</b> сравним время процесса и повторные отклонения до и после внедрения; проверим, сохраняется ли новый порядок.',
+    55, 603, 485, 10.5, INK, leading=14.5, bottom=637,
+)
+
+box(39, 653, W-78, 100, INK)
+para('Разговор на 15–20 минут', 55, 667, 485, 14, LIME, True, bottom=694)
+para('Разберём один недавний поток и наметим карту: данные → действие сотрудника → показатель → ответственный. Это даст основу для следующего шага.', 55, 697, 485, 11, WHITE, leading=16, bottom=749)
 c.showPage()
 c.save()
 
 reader = PdfReader(args.output)
-assert len(reader.pages) == 6
-all_text = '\n'.join(p.extract_text() for p in reader.pages)
-assert 'Курганинский' in all_text and 'kwentin3@mail.ru' in all_text
-uris = [a.get_object()['/A']['/URI'] for p in reader.pages for a in p.get('/Annots', []) if '/A' in a.get_object()]
-assert set(uris) == {SOCHI, KURGAN, MAIL, TG}
-assert all('github' not in s.lower() for s in uris)
+assert len(reader.pages) == 3
+assert all(abs(float(page.mediabox.width)-A4[0]) < .1 and abs(float(page.mediabox.height)-A4[1]) < .1 for page in reader.pages)
+all_text = '\n'.join(page.extract_text() for page in reader.pages)
+assert 'ЮГСНАБ' in all_text and '15–20 минут' in all_text and 'Роман Разумный' in all_text
+links = [ann.get_object()['/A']['/URI'] for page in reader.pages for ann in page.get('/Annots', []) if '/A' in ann.get_object()]
+assert set(links) == {SRC_RCK, SRC_YUGSNAB, SRC_JKH, SRC_SOCHI, MAIL, TG}
+assert not any('github' in url.lower() for url in links)
 if args.render_dir:
     args.render_dir.mkdir(parents=True, exist_ok=True)
-    doc = fitz.open(args.output)
-    for i, page in enumerate(doc):
-        page.get_pixmap(matrix=fitz.Matrix(1.4, 1.4)).save(args.render_dir/f'offer-{i+1}.png')
-print(f'{len(reader.pages)} страниц, {args.output.stat().st_size} байт; ссылки и текст проверены')
+    pdf = fitz.open(args.output)
+    for i, page in enumerate(pdf):
+        page.get_pixmap(matrix=fitz.Matrix(1.45, 1.45)).save(args.render_dir/f'page-{i+1}.png')
+print(f'{len(reader.pages)} страницы A4, {args.output.stat().st_size} байт, ссылки проверены')
