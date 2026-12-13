@@ -141,6 +141,14 @@ def text_box(page, x, y, w, h, markup, size=11, color='#20382F', bold=False, lh=
     return y + (h - max(0.0, spare))
 
 
+def pill(page, x, y, w, h, label, bg, fg_hex, size=8.4, bold=True):
+    rect(page, x, y, w, h, fill=bg, radius=h / 2)
+    text_box(
+        page, x + 2, y + (h - size * 1.25) / 2 - 0.5, w - 4, h,
+        label, size=size, color=fg_hex, bold=bold, lh=1.15, align='center',
+    )
+
+
 def link_text(page, x, y, w, label, url, size=9.0, color_hex='#2B654E', color_rgb=GREEN):
     check_glyphs(label)
     f = fitz.Font(fontfile=str(FONT_REG))
@@ -244,103 +252,110 @@ text_box(
 )
 
 # ==============================================================================
-# PAGE 2 — КРУПНЫЙ МАКЕТ ПОД ТЕЛЕФОН (390 px БЕЗ УВЕЛИЧЕНИЯ!)
+# PAGE 2 — ЧИСТЫЙ ЧАТ-ВОРКФЛОУ (ПРОЦЕСС И РЕЗУЛЬТАТ, КРУПНО ПОД 390 px!)
 # ==============================================================================
 p2 = new_framed_page(doc, 2)
 
-text_box(p2, 36, 60, 523, 18, 'ОДИН ВЫЕЗД В ПРАЧЕЧНОЙ · ЭСКИЗ БУДУЩЕЙ СРЕДЫ', size=9.0, color='#2B654E', bold=True, lh=1.15)
-text_box(p2, 36, 78, 523, 32, 'За час до отъезда: что услышал помощник', size=21.5, color='#20382F', bold=True, lh=1.15)
+text_box(p2, 36, 58, 523, 16, 'ОДИН ВЫЕЗД В ПРАЧЕЧНОЙ · ЭСКИЗ РАБОЧЕЙ СРЕДЫ', size=8.8, color='#2B654E', bold=True, lh=1.15)
+text_box(p2, 36, 75, 523, 30, 'За час до отъезда: живой чат с помощником', size=21.0, color='#20382F', bold=True, lh=1.15)
 text_box(
-    p2, 36, 113, 523, 22,
-    'Контекст — прачечная («Надежда»). Загружены замеры, голосовые заметки и аудио планёрки (учебный пример).',
-    size=9.5, color='#52665C', lh=1.25,
+    p2, 36, 108, 523, 18,
+    'Контекст — прачечная («Надежда»). Диалог и цифры учебные, никому не приписаны.',
+    size=9.2, color='#52665C', lh=1.22,
 )
 
-# MAIN HERO DARK CANVAS — LARGE TYPE FOR 390px PHONE LEGIBILITY!
-rect(p2, 36, 140, W - 72, 444, fill=INK, radius=9)
+# MAIN CHAT WINDOW (pure Chat UI — only case title in header, real attachment chips in bubbles!)
+rect(p2, 36, 132, W - 72, 488, fill=INK, radius=9)
 
-# 1. BIG HERO QUESTION FROM ASSISTANT (16.5 pt — immediately readable on 390px phone!)
-rect(p2, 48, 152, 499, 108, fill=INK_BUBBLE, radius=8)
-rect(p2, 48, 164, 5, 84, fill=LIME, radius=2.5)
-text_box(
-    p2, 66, 160, 468, 16,
-    'ПОМОЩНИК · ПО ЗАПИСИ ПЛАНЁРКИ И ТАБЛИЦЕ ЗАМЕРОВ',
-    size=9.2, color='#DCE9A8', bold=True, lh=1.15,
-)
-text_box(
-    p2, 66, 178, 468, 46,
-    '«Время глажения есть. А сколько бельё ждало в очереди?»',
-    size=16.2, color='#FFFFFF', bold=True, lh=1.20,
-)
-text_box(
-    p2, 66, 226, 468, 28,
-    'Коллеги в похожем проекте сверяли две отметки в журнале. Успеете его взять?',
-    size=11.4, color='#E7EEE4', lh=1.26,
-)
+# Clean chat app header: only case title + export button
+rect(p2, 43, 139, W - 86, 28, fill=INK_DEEP, radius=5)
+for dx, col in [(56, (0.85, 0.42, 0.36)), (67, (0.90, 0.72, 0.34)), (78, (0.45, 0.74, 0.49))]:
+    shape = p2.new_shape()
+    shape.draw_circle(fitz.Point(dx, 153), 3.0)
+    shape.finish(color=None, fill=col)
+    shape.commit()
+text_box(p2, 94, 146, 280, 16, 'Прачечная · пилотный поток', size=10.2, color='#FFFFFF', bold=True, lh=1.15)
+pill(p2, 404, 144, 140, 18, 'Excel с формулами ↓', bg=LIME, fg_hex='#20382F', size=8.2)
 
-# 2. EXPERT UPLOADS JOURNAL -> 3-SECOND VERIFIABLE ARITHMETIC (13.5–21 pt!)
-rect(p2, 48, 270, 499, 134, fill=INK_DEEP, radius=8)
+# --- MESSAGE 1: EXPERT (left bubble, with real attachment chips!) ---
+rect(p2, 48, 175, 444, 62, fill=INK_CARD, radius=8)
+pill(p2, 60, 183, 110, 17, 'Хронометраж.xlsx', bg=INK_DEEP, fg_hex='#DCE9A8', size=8.0, bold=False)
+pill(p2, 176, 183, 98, 17, 'Голосовая 2:10', bg=INK_DEEP, fg_hex='#DCE9A8', size=8.0, bold=False)
+pill(p2, 280, 183, 104, 17, 'Аудио планёрки', bg=INK_DEEP, fg_hex='#DCE9A8', size=8.0, bold=False)
 text_box(
-    p2, 62, 280, 470, 22,
-    '<b style="color:#DCE9A8;">Эксперт:</b> «Загрузил журнал. Покажи ожидание по каждой партии.»',
-    size=12.4, color='#FFFFFF', lh=1.22,
-)
-line(p2, 62, 307, 534, 307, color=RULE_DARK, width=0.6)
-
-# Left: two journal rows (BIG!)
-text_box(
-    p2, 62, 318, 280, 32,
-    '09:00 → 09:50   <b style="color:#DCE9A8;">— 50 минут</b>',
-    size=14.5, color='#FFFFFF', lh=1.2,
-)
-text_box(
-    p2, 62, 352, 280, 32,
-    '12:00 → 13:00   <b style="color:#DCE9A8;">— 60 минут</b>',
-    size=14.5, color='#FFFFFF', lh=1.2,
+    p2, 60, 205, 420, 28,
+    '<b style="color:#DCE9A8;">Эксперт:</b> До отъезда час. Глянь замеры и планёрку — где теряется время?',
+    size=11.0, color='#FFFFFF', lh=1.24,
 )
 
-# Right: average callout card (HUGE!)
-rect(p2, 352, 315, 182, 78, fill=INK_CARD, radius=7)
-text_box(p2, 362, 322, 162, 16, 'В СРЕДНЕМ ПО 2 ПАРТИЯМ', size=8.6, color='#B8C9BF', bold=True, lh=1.15, align='center')
-text_box(p2, 362, 340, 162, 30, '55 минут', size=21.0, color='#DCE9A8', bold=True, lh=1.1, align='center')
-text_box(p2, 362, 372, 162, 16, 'из журнала прачечной', size=8.8, color='#E7EEE4', lh=1.15, align='center')
-
-# 3. LIVE TURN IN CHAT DURING MEETING WITH HOTEL DIRECTOR (only Expert speaks to Assistant!)
-rect(p2, 48, 414, 499, 158, fill=INK_CARD, radius=8)
+# --- MESSAGE 2: ASSISTANT (right bubble, lime bar, BIG hero question!) ---
+rect(p2, 74, 245, 473, 98, fill=INK_BUBBLE, radius=8)
+rect(p2, 74, 256, 4.5, 76, fill=LIME, radius=2.2)
 text_box(
-    p2, 62, 423, 470, 16,
-    'НА ВСТРЕЧЕ С ОТЕЛЕМ · ЭКСПЕРТ МЕНЯЕТ РАСЧЁТ ПРЯМО В ЧАТЕ',
-    size=8.8, color='#B8C9BF', bold=True, lh=1.15,
+    p2, 90, 253, 446, 42,
+    '<b style="color:#DCE9A8;">Помощник:</b> «Время глажения есть. А сколько бельё ждало в очереди?»',
+    size=14.6, color='#FFFFFF', bold=True, lh=1.20,
 )
 text_box(
-    p2, 62, 443, 470, 62,
-    '<b style="color:#DCE9A8;">Эксперт:</b> «Директор отеля спросил про субботу, когда белья на треть больше. Добавь вес партии и сравни дни с похожей загрузкой — в субботу попробуем подавать бельё каждый час.»',
-    size=11.8, color='#FFFFFF', lh=1.28,
-)
-line(p2, 62, 512, 534, 512, color=RULE_DARK, width=0.6)
-text_box(
-    p2, 62, 520, 470, 46,
-    '<b>После пробного дня:</b> эксперт загружает новые замеры — и сразу видит реальное изменение ожидания при сопоставимой загрузке в Excel с формулами.',
-    size=10.4, color='#DCE9A8', lh=1.32,
+    p2, 90, 297, 446, 40,
+    'В записи планёрки говорили о заторе у катка, но в Excel только длительность глажения. Коллеги сверяли две отметки в журнале — успеете его взять?',
+    size=10.4, color='#E7EEE4', lh=1.26,
 )
 
-# 4. CLOSING LOOP — WHAT THE NEXT EXPERT GETS (BIG QUOTE AT 14.2 pt!)
-rect(p2, 36, 598, W - 72, 166, fill=PALE, radius=8)
-rect(p2, 46, 610, 4.5, 142, fill=GREEN, radius=2.2)
+# --- MESSAGE 3: EXPERT (left bubble, attaches laundry journal) ---
+rect(p2, 48, 351, 444, 48, fill=INK_CARD, radius=8)
+pill(p2, 60, 359, 132, 17, 'Журнал_прачечная.xlsx', bg=INK_DEEP, fg_hex='#DCE9A8', size=8.0, bold=False)
 text_box(
-    p2, 62, 608, 482, 18,
-    'СЛЕДУЮЩИЙ ВЫЕЗД · КАК СРЕДА ПЕРЕДАЁТ УЛУЧШЕННЫЙ ПРИЁМ КОЛЛЕГЕ',
-    size=9.2, color='#2B654E', bold=True, lh=1.18,
+    p2, 60, 378, 420, 18,
+    '<b style="color:#DCE9A8;">Эксперт:</b> Загрузил журнал. Покажи ожидание по каждой партии.',
+    size=10.8, color='#FFFFFF', lh=1.2,
+)
+
+# --- MESSAGE 4: ASSISTANT (right bubble with inline verifiable calculation card!) ---
+rect(p2, 74, 407, 473, 86, fill=INK_DEEP, radius=8)
+rect(p2, 74, 417, 4.5, 66, fill=LIME, radius=2.2)
+text_box(p2, 90, 415, 252, 26, '09:00 → 09:50   <b style="color:#DCE9A8;">— 50 минут</b>', size=13.2, color='#FFFFFF', lh=1.2)
+text_box(p2, 90, 444, 252, 26, '12:00 → 13:00   <b style="color:#DCE9A8;">— 60 минут</b>', size=13.2, color='#FFFFFF', lh=1.2)
+text_box(p2, 90, 472, 252, 16, 'Помощник · формулы в Excel готовы', size=8.6, color='#B8C9BF', lh=1.15)
+rect(p2, 356, 416, 178, 68, fill=INK_CARD, radius=6)
+text_box(p2, 364, 422, 162, 14, 'В СРЕДНЕМ ПО 2 ПАРТИЯМ', size=8.0, color='#B8C9BF', bold=True, lh=1.15, align='center')
+text_box(p2, 364, 439, 162, 26, '55 минут', size=18.5, color='#DCE9A8', bold=True, lh=1.1, align='center')
+text_box(p2, 364, 466, 162, 14, 'из журнала прачечной', size=8.2, color='#E7EEE4', lh=1.15, align='center')
+
+# --- MESSAGE 5: EXPERT (left bubble, adapts calc during meeting with hotel) ---
+rect(p2, 48, 501, 444, 62, fill=INK_CARD, radius=8)
+text_box(
+    p2, 60, 508, 420, 52,
+    '<b style="color:#DCE9A8;">Эксперт:</b> Директор отеля спросил про субботу (+30% белья). Добавь вес партии и сравни дни с похожей загрузкой — в субботу проверим подачу каждый час.',
+    size=10.6, color='#FFFFFF', lh=1.28,
+)
+
+# --- MESSAGE 6: ASSISTANT (compact confirmation bubble closing the loop!) ---
+rect(p2, 74, 571, 473, 40, fill=INK_BUBBLE, radius=8)
+rect(p2, 74, 579, 4.5, 24, fill=LIME, radius=2.2)
+text_box(
+    p2, 90, 578, 446, 30,
+    '<b style="color:#DCE9A8;">Помощник:</b> Добавил столбец веса в Excel с формулами. Загрузите замеры после субботы — сравню при сопоставимой загрузке.',
+    size=9.8, color='#F7F6EF', lh=1.24,
+)
+
+# --- BELOW CHAT: NEXT VISIT AT ANOTHER HOTEL (HOW THE ENVIRONMENT LEARNS) ---
+rect(p2, 36, 632, W - 72, 134, fill=PALE, radius=8)
+rect(p2, 46, 644, 4.5, 110, fill=GREEN, radius=2.2)
+text_box(
+    p2, 62, 642, 482, 16,
+    'СЛЕДУЮЩИЙ ВЫЕЗД · ДРУГОЙ ОТЕЛЬ',
+    size=9.0, color='#2B654E', bold=True, lh=1.15,
 )
 text_box(
-    p2, 62, 630, 482, 44,
-    '«В журнале есть вес партий? При разной загрузке сравнение может обмануть.»',
-    size=14.0, color='#20382F', bold=True, lh=1.24,
+    p2, 62, 661, 482, 42,
+    'Помощник: «В журнале есть вес партий? При разной загрузке сравнение может обмануть.»',
+    size=13.2, color='#20382F', bold=True, lh=1.24,
 )
 text_box(
-    p2, 62, 682, 482, 74,
-    'После разбора помощник сам предлагает сохранить улучшенный приём (с проверкой веса партий). Автор проверяет и решает, чем поделиться — аудиозаписи и данные гостиницы остаются в проекте клиента, а коллега получает подсказку прямо на новом выезде.',
-    size=10.4, color='#20382F', lh=1.34,
+    p2, 62, 709, 482, 50,
+    'После разбора автор сохранил улучшенный приём без аудиозаписей и данных гостиницы — на новом выезде помощник сам подсказал его коллеге.',
+    size=10.0, color='#20382F', lh=1.32,
 )
 
 # ==============================================================================
