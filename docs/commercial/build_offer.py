@@ -54,6 +54,7 @@ CMAP = {
 SRC_APRIL = 'https://rcckk.ru/media/novosti/v-regionalnom-tsentre-kompetentsiy-podveli-itogi-proektov-i-obsudili-voprosy-effektivnosti-vzaimodey/'
 MAIL = 'mailto:kwentin3@mail.ru'
 TG = 'https://t.me/kado_agi'
+DEMO = 'https://kwentin3.github.io/rck-kuban/'
 
 
 W, H = 595.28, 841.89
@@ -235,9 +236,10 @@ for left, label, before, after, accent in (
         text(left+220, base, f'{value} мин', 13, INK, True, align='right')
 line(295, 553, 295, 616, LINE)
 text(59, 643, 'Все смены — разница 20 минут. При той же загрузке — 2.', 14.6, GREEN, True, width=476)
-text(59, 676, 'Открыть замеры', 11.6, GREEN, True)
-text(535, 676, 'Выгрузить в Excel', 11.6, GREEN, True, align='right')
-line(59, 654, 536, 654)
+box(52, 653, 491, 36, GREEN, 7)
+text(297.5, 677, 'Попробовать самому и продолжить чат', 15.2, WHITE, True,
+     align='center', width=469)
+page.insert_link({'kind': fitz.LINK_URI, 'from': fitz.Rect(52, 653, 543, 689), 'uri': DEMO})
 box(79, 711, 472, 50, LIME, 9)
 text(93, 731, 'Проверим ещё несколько смен. А для коллег сохрани\nоба графика рядом, чтобы сразу видели разницу.',
      14.4, INK, width=444, leading=19)
@@ -300,7 +302,8 @@ check_doc = fitz.open(args.output)
 all_text = '\n'.join(p.get_text() for p in check_doc)
 assert '\x00' not in all_text and '\ufffd' not in all_text, 'Обнаружены битые глифы в PDF'
 uris = {lnk['uri'] for p in check_doc for lnk in p.get_links() if 'uri' in lnk}
-assert uris == {SRC_APRIL, MAIL, TG}, uris
+assert uris == {SRC_APRIL, MAIL, TG, DEMO}, uris
+assert any(a.get('uri') == DEMO for a in check_doc[1].get_links())
 for page in check_doc:
     assert page.get_text().strip()
     assert {MAIL, TG} <= {a.get('uri') for a in page.get_links()}

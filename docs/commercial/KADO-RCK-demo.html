@@ -2,29 +2,33 @@
 <html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>КАДО для РЦК · Прачечная отеля</title>
+<title>Помог новый график или белья стало меньше? · КАДО для РЦК</title>
+<meta name="description" content="Учебный пример для экспертов РЦК. Сравните смены, проверьте план и посмотрите, как коллега применит ваш инструмент в другом отеле.">
+<meta name="theme-color" content="#f7f6ef">
+<meta property="og:title" content="Как находка одного эксперта помогает всей команде РЦК">
+<meta property="og:description" content="Два отеля, один инструмент. Продолжите диалог с помощником и проверьте, что меняет вывод на графике.">
 <style>
 :root{--paper:#f7f6ef;--green:#153c32;--lime:#dce9a8;--mint:#e5ecdf;--gold:#edbc6f;--line:#cbd6ca}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--green);font:16px/1.4 Arial,sans-serif}
+body{margin:0;overflow-wrap:break-word;background:var(--paper);color:var(--green);font:16px/1.4 Arial,sans-serif}
 h1,h2,p{margin:0}
 button,input{font:inherit;color:inherit}
 button,summary{cursor:pointer;touch-action:manipulation}
 button{border:none;background:none;padding:0}
 :focus-visible{outline:3px solid #ce8530;outline-offset:3px}
 [hidden]{display:none!important}
-header,main{width:min(880px,94%);margin:auto}
-header,.row,.label,.files,summary,.file{display:flex;align-items:center;gap:10px}
+header,main,footer{width:min(880px,94%);margin:auto}
+header,.row,.label,.files,summary,.file,.brand{display:flex;align-items:center;gap:10px}
 header,.row,summary{justify-content:space-between}
-header{padding:18px 0 13px;border-bottom:1px solid var(--line);font-size:14px}
+header{padding:15px 0 13px;border-bottom:1px solid var(--line);font-size:14px}
 .brand{font-size:21px;letter-spacing:-1px}
-.label{font-size:12px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase}
+.label{font-size:13px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase}
 .sample{display:flex;align-items:center;gap:7px}
 .sample:before{content:'';width:8px;height:8px;border-radius:50%;background:#c48528}
-main{padding:22px 0}
-.question,.answer,.share{width:92%;padding:24px 30px}
+main{padding:18px 0}
+.question,.answer{width:92%;padding:20px 28px}
 .question{margin-left:auto;border-radius:20px 4px 20px 20px;background:var(--mint)}
-h1{font:normal clamp(28px,4.4vw,42px)/1.08 Georgia,serif;letter-spacing:-.04em;text-wrap:balance;margin:9px 0 15px}
+h1{font:normal clamp(28px,4.4vw,42px)/1.08 Georgia,serif;letter-spacing:-.025em;text-wrap:balance;margin:9px 0 15px}
 .files{gap:8px 18px;flex-wrap:wrap;font-size:14px}
 .file{gap:6px}
 svg{display:block;flex:none}
@@ -34,8 +38,8 @@ h2{font-size:23px;letter-spacing:-.025em;line-height:1.17;margin:12px 0}
 .switch{display:grid;grid-template-columns: .8fr 1.2fr;max-width:430px;background:#092a22;padding:4px;border-radius:12px}
 .switch button{padding:10px 4px;border-radius:8px;font-weight:600;font-size:15px}
 .switch button[aria-pressed=true]{background:var(--lime);color:var(--green)}
-.chart{margin:23px 0 16px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px 16px}
-.chart b{font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums;text-align:right}
+.chart{margin:23px 0 16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px 16px}
+.chart b{font-size:24px;white-space:nowrap;line-height:1.15;font-variant-numeric:tabular-nums;text-align:right}
 .track{height:19px;border-radius:3px;background:#315449;overflow:hidden}
 .track i{display:block;background:var(--gold);height:100%;border-radius:inherit;transition:width .22s}
 .track:last-of-type i{background:var(--lime)}
@@ -43,7 +47,7 @@ h2{font-size:23px;letter-spacing:-.025em;line-height:1.17;margin:12px 0}
 #insight{margin:13px 0 17px;line-height:1.45}
 #insight b{color:var(--lime)}
 details{border-top:1px solid #517267;padding-top:15px}
-summary{list-style:none;font-weight:600}
+summary{list-style:none;font-weight:600;min-height:36px}
 summary::-webkit-details-marker{display:none}
 summary:after{content:'+';font:24px/1 Arial;color:var(--lime)}
 details[open] summary:after{content:'−'}
@@ -55,56 +59,113 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text
 th{font-size:12px;vertical-align:bottom}
 td,th{padding:5px 2px;border-bottom:1px solid var(--line)}
 td:last-child,th:last-child{text-align:right}
-input{padding:4px 2px;border:1px solid #a5b4a1;background:var(--paper);border-radius:5px;width:95px}
+input{padding:4px 2px;border:1px solid #a5b4a1;background:var(--paper);border-radius:5px;width:120px}
 input:invalid{border-color:#a82c00}
 #warning{color:#912c0f;display:block;font-weight:bold}
-.share{padding:18px 0}
-.share button{border:1px solid var(--green);border-radius:10px;font-weight:bold;padding:12px 17px;display:flex;gap:12px;align-items:center;justify-content:center}
-.share button:hover,.share button[aria-expanded=true]{background:var(--lime)}
-.share .row p{font-size:14px;color:#4d675e}
-#next{margin-top:18px;padding:22px 25px;background:white;border:1px solid var(--line);border-radius:4px 18px 18px}
-#next h2{margin:10px 0}
-#next p{margin-top:12px}
-.blank{background:var(--mint);padding:14px;border-radius:10px;margin-top:15px}
-.blank .row{justify-content:stretch;gap:8px;margin-top:10px}
-.blank .row span{flex:1;background:white;text-align:center;padding:10px 0;border-radius:6px}
+.opening{border:0;padding:0;margin:0 0 12px;color:#34634f;font-size:15px}
+.opening summary{justify-content:flex-start;min-height:30px}
+.opening summary:after{color:var(--green);font-size:20px}
+.opening p{padding:10px 0 0;max-width:72ch}
+.question p,.answer p{line-height:1.46}
+.question .label+p,.answer .label+p,.episode .files{margin-top:10px}
+.prompt{padding:20px 0 4px}
+.prompt>p{font-size:14px;font-weight:bold;letter-spacing:.02em;color:#476257;margin-bottom:10px}
+.choices{display:flex;gap:10px;flex-wrap:wrap}
+.choice,.action,.restart{display:inline-flex;gap:9px;align-items:center;justify-content:center;min-height:46px;padding:11px 16px;line-height:1.36;font-weight:bold;border:1px solid #738c7e;border-radius:12px;background:white}
+.choice:first-child,.action{background:var(--lime);color:var(--green);border-color:var(--lime)}
+.choice:hover,.action:hover{background:#cbdc88;border-color:#a6b76a}
+.choice[aria-expanded=true]{background:var(--green);color:white;border-color:var(--green)}
+.episode{scroll-margin-top:18px}
+.episode:focus,.follow:focus{outline:none}
+.divider{display:flex;align-items:center;justify-content:center;gap:16px;color:#406251;margin:26px 0 18px;font-size:14px;font-weight:600}
+.divider:before,.divider:after{content:"";height:1px;flex:1;background:var(--line)}
+.paper{background:#f8faf6;color:var(--green);padding:17px 19px;margin:15px 0;border-radius:12px}
+.paper h3{font-size:16px;margin:0 0 9px}
+.paper p+p{margin-top:8px}
+.paper .row{min-height:40px;border-bottom:1px solid var(--line);gap:20px}
+.paper strong{font-variant-numeric:tabular-nums;text-align:right}
+.paper .fine{font-size:14px;color:#455e52;margin-top:8px}
+.follow{margin-top:14px;scroll-margin-top:15px}
+.action{margin-top:14px}
+.action:disabled{cursor:default;opacity:.6}
+.again{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.action.secondary{color:white;border-color:#7a9e8e;background:transparent}
+.action.secondary:hover{background:#245047}
+.noteOnDark{font-size:14px;color:#d6e0d6}
+#second .switch{grid-template-columns:1.2fr 1fr 1fr}
+#second .chart{margin-top:17px}
+#second .question{margin-top:14px}
+#last{padding-bottom:6px}
+#last .paper{margin-bottom:0}
+.restart{margin-top:16px;background:transparent;font-weight:500;border-color:var(--line)}
+footer{border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;padding:18px 0 28px;font-size:14px;color:#426053}
+footer a{color:var(--green);text-underline-offset:3px;font-weight:600}
+footer .row{gap:17px;flex-wrap:wrap}
+@media(min-width:651px){.question,.answer{max-width:810px}}
 .note{color:#52665c;font-size:14px}
 @media(max-width:650px){
  header{padding:12px 0;font-size:12px}.brand{font-size:18px}
  .wide{display:none}
- .label{font-size:10.5px;letter-spacing:.8px}
+ .label{font-size:12px;letter-spacing:.65px}
  main{padding:14px 0}
- .question,.answer{padding:17px 15px;width:97%}
+ .question,.answer{padding:16px 15px;width:97%}
  h1{font-size:clamp(25px,7.55vw,32px);margin-bottom:12px}
  h2{font-size:19px}
- .files{font-size:12px;gap:6px 10px}
+ .files{font-size:13px;gap:6px 10px}
  .switch button{font-size:14px}
  .chart{gap:13px 10px;font-size:14px;margin:18px 0 12px}
  .chart b{font-size:19px}.track{height:15px}
  #count{font-size:13px}
  #insight{font-size:15px;margin:10px 0 14px}
  summary{font-size:15px}
- .share{width:100%;padding:14px 0}
- .share>.row,.source>.row{flex-direction:column;align-items:stretch}
- .share>.row{text-align:center}
- .share .row p{font-size:13px}
- #next{padding:17px 15px}
+ .choices{display:grid;grid-template-columns:1fr;gap:8px}
+ .choice{justify-content:flex-start;font-size:16px}
+ .paper{padding:14px 12px}
+ .paper .row{font-size:15px;gap:9px;min-height:48px}
+ .paper .row strong{flex-shrink:0}
+ .again,.again button,.action{width:100%}
+ .again{gap:0}
+ .divider{gap:10px;margin:22px 0 14px;font-size:13px}
+ .prompt{padding-top:15px}
+ .source{overflow-x:auto}
+ .source>.row{flex-wrap:wrap;align-items:flex-start;gap:6px}
+ .opening summary{font-size:14px}
+ .chart b{font-size:clamp(16px,5vw,19px)}
+ footer{gap:10px;padding-bottom:28px}
  .source{font-size:13px;padding:12px 7px}
  .source button{align-self:start}
- input{width:83px;font-size:13px}
- th{font-size:11px}
+ input{min-width:0;width:120px;font-size:16px}
+ th{font-size:12px}
+ .opening{margin-bottom:8px}
+ h2{margin:9px 0;font-size:18px}
+ .answer details{padding-top:7px}
+ .answer .chart{margin:15px 0 9px}
+}
+@media(max-width:380px){
+ .source th,.source td{font-size:12px}
+ .paper .row{flex-wrap:wrap;padding:6px 0}
+ .source th,.source td{padding:5px 1px}
+ .source th{font-size:11px}
+ .source td:first-child,.source th:first-child{width:27px}
+ .source input{width:108px;font-size:14px}
+ .source table{min-width:254px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <header>
- <div class="row"><b class="brand">КАДО</b><span>для РЦК<span class="wide"> Краснодарского края</span></span></div>
- <span class="sample">Учебный макет</span>
+ <div class="row"><b class="brand"><svg width="20" height="22" viewBox="0 0 20 22" fill="currentColor" aria-hidden="true"><rect y="13" width="5" height="8" rx="1.5"/><rect x="7" y="7" width="5" height="14" rx="1.5"/><rect x="14" y="1" width="5" height="20" rx="1.5"/></svg>КАДО</b><span>для РЦК<span class="wide"> Краснодарского края</span></span></div>
+ <span class="sample">Учебный диалог</span>
 </header>
 <main>
+ <details class="opening">
+  <summary>С чего начался разговор</summary>
+  <p><b>Эксперт.</b> До отъезда час. Проверь хронометраж и запись планёрки. Какие замеры ещё нужны?</p>
+  <p><b>Помощник.</b> На планёрке говорят, что очередь стала короче. В Excel есть время глажения, а сколько бельё ждало? В похожем проекте коллеги взяли время приёма партии и начала глажения из журнала прачечной. Он у вас под рукой?</p>
+ </details>
  <section class="question">
   <div class="label">Эксперт РЦК &nbsp; / &nbsp; Прачечная отеля</div>
   <h1>Помог новый график или белья стало меньше?</h1>
-  <p style="margin-bottom:12px">Сравни время ожидания при похожей загрузке смен.</p>
+  <p style="margin-bottom:10px">Сравни ожидание до и после. Добавь фильтр по загрузке смен.</p>
   <div class="files">
    <span class="file"><svg width="15" height="17" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path id="clip" d="M5 10.5 10.5 5a1.8 1.8 0 0 1 2.5 2.5L6 14.5a3.3 3.3 0 0 1-4.7-4.7l7.3-7.3a4.4 4.4 0 0 1 6.2 6.2l-7 7"/></svg>Журнал прачечной</span>
    <span class="file"><svg width="15" height="17" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><use href="#clip"/></svg>Весовая ведомость</span>
@@ -112,43 +173,156 @@ input:invalid{border-color:#a82c00}
  </section>
  <section class="answer">
   <div class="label"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 9v2m4-6v10m4-13v16m4-12v8m4-5v2"/></svg>Помощник</div>
-  <h2>Среднее ожидание перед глажением</h2>
-  <div class="switch" role="group" aria-label="Объём белья за смену">
+  <h2>Ожидание перед глажением</h2>
+  <div id="loadFilter" class="switch" role="group" aria-label="Объём белья за смену">
    <button aria-pressed="true">Все смены</button>
    <button aria-pressed="false">400–450 кг за смену</button>
   </div>
   <div aria-live="polite" aria-atomic="true">
-   <div class="chart">
-    <span>До<span class="wide"> смены графика</span></span><div class="track"><i></i></div><b></b>
+   <div id="waiting" class="chart">
+    <span>До<span class="wide"> изменения графика</span></span><div class="track"><i></i></div><b></b>
     <span>После</span><div class="track"><i></i></div><b></b>
    </div>
    <p id="count"></p>
    <p id="insight"></p>
   </div>
   <details>
-   <summary>Открыть исходные замеры</summary>
+   <summary>Исходные замеры</summary>
    <div class="source">
     <div class="row"><p>Измените время начала глажения, чтобы проверить расчёт.</p><button id="reset" disabled>Сбросить правки</button></div>
     <span id="warning" role="alert"></span>
     <div id="tables"></div>
-    <p class="note" style="margin-top:12px">В каждой смене замерили две партии. Для каждой вычитаем время поступления из времени начала глажения и берём среднее по всем выбранным партиям. Вес указан за всю смену.</p>
+    <p class="note" style="margin-top:12px">В первом столбце указан номер смены. В каждой смене замерили две партии. Вычитаем время поступления из времени начала глажения и берём среднее по выбранным партиям. Вес указан за всю смену.</p>
    </div>
   </details>
  </section>
- <section class="share">
-  <div class="row">
-   <button id="share" aria-controls="next" aria-expanded="false">Поделиться с командой <span aria-hidden="true">↓</span></button>
-   <p>Предпросмотр для коллеги. Ничего не отправляется.</p>
-  </div>
-  <div id="next" hidden>
-   <div class="label">Другой отель &nbsp; / &nbsp; Подсказка коллеге</div>
-   <h2>Вам тоже нужно оценить новый график?</h2>
-   <p>Коллеги сравнивали очереди в сменах с похожей загрузкой. Пока вы на месте, попросите весовую ведомость вместе с журналом прачечной. Подстроим расчёт под ваши смены?</p>
-   <div class="blank"><b>Ожидание перед глажением</b><p>Выберите смены с близким весом белья и сравните среднее время от поступления партии до начала глажения.</p><div class="row"><span>До &nbsp; —</span><span>После &nbsp; —</span></div></div>
-   <p class="note">Коллега получит инструкцию и пустой расчёт. Файлы, записи и замеры первого отеля останутся в его проекте.</p>
+ <section class="prompt" aria-label="Продолжение диалога">
+  <p>Выберите реплику эксперта</p>
+  <div class="choices">
+   <button class="choice" data-show="repeat" aria-expanded="false">Сверь новые замеры с планом</button>
+   <button class="choice" data-show="share" aria-expanded="false">Подготовь инструмент для коллег</button>
   </div>
  </section>
+
+ <section class="episode" id="repeat" tabindex="-1" hidden>
+  <div class="divider">Через неделю · Перед разбором</div>
+  <div class="question">
+   <div class="label">Эксперт РЦК</div>
+   <p>Пришли ещё две смены. Пересчитай ожидание и проверь, что поправить в плане к завтрашней встрече.</p>
+   <div class="files"><span class="file"><svg width="15" height="17" aria-hidden="true" fill="none" stroke="currentColor"><use href="#clip"/></svg>Новые замеры.xlsx</span><span class="file"><svg width="15" height="17" aria-hidden="true" fill="none" stroke="currentColor"><use href="#clip"/></svg>План мероприятий.pdf</span></div>
+  </div>
+  <div class="answer">
+   <div class="label">Помощник</div>
+   <h2 id="planHeading">В пункте 3 остался первый расчёт</h2>
+   <p id="planStatus" aria-live="polite"></p>
+   <div class="paper">
+    <h3>Что изменилось после двух новых смен</h3>
+    <p class="fine">Смена 9 · 410 кг · 47 мин ожидания<br>Смена 10 · 440 кг · 49 мин ожидания</p>
+    <div class="row"><span>Все смены</span><strong id="allNew"></strong></div>
+    <div class="row"><span>400–450 кг за смену</span><strong id="sameNew"></strong></div>
+    <p class="fine">Среднее ожидание до и после изменения графика. Добавили замеры ещё двух смен.</p>
+   </div>
+   <div id="draft">
+    <p>В плане осталась фраза «Ожидание сократилось на 20 минут». Предлагаю указать оба результата. Обновить пункт 3?</p>
+    <button class="action" id="approve" data-show="revision">Обновить пункт 3 в учебном плане</button>
+   </div>
+   <div id="revision" class="follow" tabindex="-1" hidden>
+    <div class="paper"><h3>План мероприятий · Пункт 3</h3><p id="revisionText" aria-live="polite"></p></div>
+    <p>Сохранил обновлённый пункт вместе с расчётом. Теперь на разборе можно показать, почему стоит продолжить замеры.</p>
+   </div>
+   <div class="again">
+    <button class="action secondary" data-show="share">Что можно передать коллеге?</button>
+   </div>
+  </div>
+ </section>
+
+ <section id="share" class="episode" tabindex="-1" hidden>
+  <div class="divider">После разбора · Опыт команды</div>
+  <div class="question">
+   <div class="label">Эксперт РЦК</div>
+   <p>Подготовь для коллег оба графика. Хочу, чтобы в следующий раз они сразу запросили весовую ведомость.</p>
+  </div>
+  <div class="answer">
+   <div class="label">Помощник</div>
+   <h2>Вот что увидят коллеги</h2>
+   <div class="paper">
+    <h3>Как проверить эффект нового графика</h3>
+    <p>Сверьте журнал приёма партий с весовой ведомостью. Сравните ожидание до и после изменения графика сначала по всем сменам, затем при близкой загрузке.</p>
+    <div class="row"><span>Все смены</span><strong>До — &nbsp; После —</strong></div>
+    <div class="row"><span>Близкая загрузка</span><strong>До — &nbsp; После —</strong></div>
+   </div>
+   <p>Подготовил пустой расчёт с фильтром и подсказку. Замеры, записи планёрки и файлы отеля остаются в вашем проекте.</p>
+   <div class="again"><button class="action" data-show="arrival">Одобрить и посмотреть следующий выезд</button></div>
+   <p class="noteOnDark" style="margin-top:10px">Учебный пример. Файлы и данные остаются в браузере.</p>
+  </div>
+ </section>
+
+ <section id="arrival" class="episode" tabindex="-1" hidden>
+  <div class="divider">Через месяц · Другой отель</div>
+  <div class="question">
+   <div class="label">Другой эксперт РЦК</div>
+   <p>У нас поменяли график подачи белья. Посмотри хронометраж. Чего не хватает для сравнения?</p>
+  </div>
+  <div class="answer">
+   <div class="label">Помощник</div>
+   <h2>Коллеги уже проверяли похожую гипотезу</h2>
+   <p>В прошлый раз вывод изменился, когда сравнили смены с близкой загрузкой. Возьмите журнал и весовую ведомость, пока вы в отеле. Применить расчёт коллег к вашим данным?</p>
+   <button class="action" data-show="second">Да, и раздели дневные и ночные смены</button>
+  </div>
+ </section>
+
+ <section id="second" class="episode" tabindex="-1" hidden>
+  <div class="question">
+   <div class="label">Эксперт РЦК</div>
+   <p>Загрузил оба файла. Ночью у нас работает только один гладильный каток. Покажи день и ночь отдельно.</p>
+  </div>
+  <div class="answer">
+   <div class="label">Помощник</div>
+   <h2>Ожидание в новом отеле</h2>
+   <div class="switch" id="shiftFilter" role="group" aria-label="Тип смены">
+    <button aria-pressed="true">Вместе</button>
+    <button aria-pressed="false">День</button>
+    <button aria-pressed="false">Ночь</button>
+   </div>
+   <div aria-live="polite" aria-atomic="true">
+    <div class="chart" id="secondChart">
+     <span>До</span><div class="track"><i></i></div><b></b>
+     <span>После</span><div class="track"><i></i></div><b></b>
+    </div>
+    <p id="secondCount" class="noteOnDark"></p>
+    <p style="margin-top:12px" id="secondNote"></p>
+   </div>
+   <button class="action" data-show="last">Что обсудить с директором?</button>
+  </div>
+ </section>
+
+ <section id="last" class="episode" tabindex="-1" hidden>
+  <div class="question">
+   <div class="label">Эксперт РЦК</div>
+   <p>Подготовь короткую заметку к встрече. И добавь в расчёт для коллег разделение по сменам.</p>
+  </div>
+  <div class="answer">
+   <div class="label">Помощник</div>
+   <h2>Днём очередь стала короче, ночью — длиннее</h2>
+   <div class="paper">
+    <h3>К встрече с директором отеля</h3>
+    <p>В среднем ожидание осталось прежним — 48 минут. Но днём оно сократилось на 12 минут, а ночью выросло на те же 12.</p>
+    <p><b>Предложение.</b> Дневной график пока оставим. Ночью проверим подачу белья меньшими партиями и замерим очередь при той же загрузке.</p>
+   </div>
+   <p>В новую версию для команды добавил фильтр по сменам. Перед тем как поделиться, проверьте подсказку.</p>
+   <div class="paper"><h3>Подсказка для следующего выезда</h3>
+    <p>Если состав бригады или число работающих машин меняется в течение суток, сравните дневные и ночные смены отдельно.</p>
+   </div>
+   <button id="done" class="action" data-show="finish">Сохранить для команды</button>
+   <div class="follow" tabindex="-1" id="finish" hidden><p>Готово. Следующему эксперту помощник предложит оба фильтра — по объёму белья и по сменам. Записи и замеры каждого отеля остались в его проекте.</p></div>
+  </div>
+  <button class="restart" id="restart">Пройти пример заново</button>
+ </section>
 </main>
+<footer>
+ <span>КАДО · Обсудить задачу вашего эксперта</span>
+ <div class="row"><a href="mailto:kwentin3@mail.ru">kwentin3@mail.ru</a><a href="https://t.me/kado_agi">Telegram</a></div>
+</footer>
 <script>
 const byId = id => document.getElementById(id);
 const samples = [
@@ -159,17 +333,17 @@ const rows = samples.map((shifts,period) => shifts.flatMap(([kg,mean],i) =>
   [480,660].map((start,j) => ({
     kg, start, shift: period*4+i+1, original: start+mean+(j?2:-2)
   }))));
-const filters = [...document.querySelectorAll('.switch button')];
-const times = document.querySelectorAll('.chart b');
-const bars = document.querySelectorAll('.track i');
+const filters = [...document.querySelectorAll('#loadFilter button')];
+const times = document.querySelectorAll('#waiting b');
+const bars = document.querySelectorAll('#waiting .track i');
 const clock = min => [Math.floor(min/60),min%60].map(n=>String(n).padStart(2,'0')).join(':');
-const num = n => n.toLocaleString('ru-RU',{maximumFractionDigits:4});
+const num = n => n.toLocaleString('ru-RU',{maximumFractionDigits:2});
 let matched = false;
 rows.forEach((list,index)=>{
-  const name = index ? 'После смены графика' : 'До смены графика';
+  const name = index ? 'После изменения графика' : 'До изменения графика';
   const table = document.createElement('table');
   table.setAttribute('aria-label', name);
-  table.innerHTML = '<thead><tr><th>Смена</th><th>Вес, кг</th><th>Приход</th><th>Начало<br>глажения</th><th>Ждали,<br>мин</th></tr></thead>';
+  table.innerHTML = '<thead><tr><th>№</th><th>Вес,<br>кг</th><th>Приём</th><th>Начало<br>глажения</th><th>Ждали,<br>мин</th></tr></thead>';
   byId('tables').insertAdjacentHTML('beforeend','<h3>'+name+'</h3>');
   byId('tables').append(table);
   const body = table.createTBody();
@@ -182,6 +356,7 @@ rows.forEach((list,index)=>{
     row.field.oninput = render;
   });
 });
+const extra = [47, 49];
 function render(){
   let invalid = false, changed = false;
   const values = rows.map(list=>{
@@ -210,12 +385,13 @@ function render(){
     times[i].textContent = invalid ? '—' : num(v)+' мин';
     bars[i].style.width = (invalid?0:v/scale*100)+'%';
   });
-  byId('count').textContent = matched ? 'По 2 смены и 4 партии до и после' : 'По 4 смены и 8 партий до и после';
+  byId('count').textContent = matched ? 'По 2 смены до и после изменения графика' : 'По 4 смены до и после изменения графика';
   const result = delta===0 ? 'Среднее ожидание одинаковое.' :
     'Ожидание '+(delta>0?'сократилось':'выросло')+' на '+num(Math.abs(delta))+' мин.';
-  const note = matched ? 'При близкой загрузке данных пока мало. Проверьте результат ещё на нескольких сменах.' :
-    'После смены графика белья тоже стало меньше. Посмотрите, что изменится при загрузке 400–450 кг.';
+  const note = matched ? 'Двух смен после изменения графика пока мало. Давайте проверим ещё несколько.' :
+    'А при загрузке 400–450 кг?';
   byId('insight').innerHTML = invalid ? 'Проверьте время в исходных замерах.' : '<b>'+result+'</b> '+note;
+  updatePlan();
 }
 filters.forEach((button,i)=>button.onclick=()=>{
   matched = Boolean(i);
@@ -226,12 +402,88 @@ byId('reset').onclick=()=>{
   rows.flat().forEach(r=>r.field.value=clock(r.original));
   render();
 };
-byId('share').onclick=function(){
-  const panel = byId('next');
-  panel.hidden = !panel.hidden;
-  this.setAttribute('aria-expanded',String(!panel.hidden));
-  this.querySelector('span').textContent = panel.hidden?'↓':'↑';
-  if(!panel.hidden) panel.scrollIntoView({block:'nearest'});
+// Считаем повторный замер из тех же полей журнала, которые доступны в чате.
+const mean = values => values.reduce((a,b)=>a+b,0)/values.length;
+function updatePlan(){
+  const ok = rows.flat().every(r=>r.field.validity.valid);
+  byId('approve').disabled = !ok;
+  if(!ok) {
+    byId('planHeading').textContent='Проверьте время в журнале';
+    byId('planStatus').textContent='Откройте все смены и исправьте время начала глажения или сбросьте правки.';
+    for(const id of ['allNew','sameNew','revisionText']) byId(id).textContent='—';
+    return;
+  }
+  const overview = [false,true].map(onlySimilar=>rows.map((period,i)=>{
+    const waits = period.filter(r=>!onlySimilar || (r.kg>=400 && r.kg<=450))
+                        .map(r=>r.field.valueAsNumber/60000-r.start);
+    // Каждое дополнительное среднее охватывает столько же партий, сколько исходная смена.
+    if(i) for(const minutes of extra) waits.push(minutes,minutes);
+    return mean(waits);
+  }));
+  const [all,same]=overview;
+  const pair=([a,b])=>num(a)+' → '+num(b)+' мин';
+  byId('allNew').textContent=pair(all);
+  byId('sameNew').textContent=pair(same);
+  const describe=([a,b])=>a===b?'без изменений':(a>b?'сокращение на ':'рост на ')+num(Math.abs(a-b))+' мин';
+  const result='По всем сменам — '+describe(all)+'. При загрузке 400–450 кг — '+describe(same)+'.';
+  byId('planHeading').textContent=byId('revision').hidden?'Пункт 3 плана стоит уточнить':'Расчёт и план обновлены';
+  byId('planStatus').textContent=result;
+  byId('revisionText').textContent='Среднее ожидание по всем сменам: '+pair(all)+'. При загрузке 400–450 кг: '+pair(same)+'. До решения о новом графике проверить ещё несколько смен с похожей загрузкой.';
+}
+
+// Во втором отеле сравниваем поровну дневных и ночных смен в одном диапазоне загрузки.
+const hotel = [
+  {shift:'День',kg:410,before:40,after:28}, {shift:'День',kg:440,before:44,after:32},
+  {shift:'Ночь',kg:410,before:52,after:64}, {shift:'Ночь',kg:440,before:56,after:68}
+];
+const shiftButtons=[...document.querySelectorAll('#shiftFilter button')];
+function showShift(index){
+  const selection=hotel.filter(r=>!index||r.shift===shiftButtons[index].textContent);
+  shiftButtons.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===index)));
+  const title=['Среднее ожидание не изменилось. Посмотрите, что происходит днём и ночью по отдельности.',
+    'Днём ожидание сократилось на 12 минут. Что происходит ночью?',
+    'Ночью ожидание выросло на 12 минут. Общий показатель скрыл рост очереди.'];
+  const values=['before','after'].map(key=>mean(selection.map(r=>r[key])));
+  document.querySelectorAll('#secondChart b').forEach((el,i)=>el.textContent=num(values[i])+' мин');
+  document.querySelectorAll('#secondChart i').forEach((el,i)=>el.style.width=values[i]/75*100+'%');
+  byId('secondCount').textContent='400–450 кг за смену · по '+selection.length+' смены до и после';
+  byId('secondNote').textContent=title[index];
+}
+shiftButtons.forEach((btn,i)=>btn.onclick=()=>showShift(i));
+showShift(0);
+
+const prompts = [...document.querySelectorAll('[data-show]')];
+for(const button of prompts){
+  const target=byId(button.dataset.show);
+  button.setAttribute('aria-controls',target.id);
+  button.setAttribute('aria-expanded','false');
+  button.onclick=()=>{
+    target.hidden=false;
+    if(target.id==='revision'){
+      byId('draft').hidden=true;
+      updatePlan();
+    }
+    prompts.filter(b=>b.dataset.show===target.id).forEach(b=>{
+      b.setAttribute('aria-expanded','true');
+      if(!b.matches('.choice,.secondary')) b.hidden=true;
+    });
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  };
+}
+byId('restart').onclick=()=>{
+  for(const button of prompts){
+    byId(button.dataset.show).hidden=true;
+    button.hidden=false;
+    button.setAttribute('aria-expanded','false');
+  }
+  byId('draft').hidden=false;
+  document.querySelectorAll('details').forEach(el=>el.open=false);
+  byId('reset').click();
+  filters[0].click();
+  showShift(0);
+  document.querySelector('.opening summary').focus({preventScroll:true});
+  window.scrollTo(0,0);
 };
 render();
 </script>
