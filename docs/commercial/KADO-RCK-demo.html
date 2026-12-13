@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>КАДО для РЦК · Прачечная отеля</title>
+<style>
+:root{--paper:#f7f6ef;--green:#153c32;--lime:#dce9a8;--mint:#e5ecdf;--gold:#edbc6f;--line:#cbd6ca}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--green);font:16px/1.4 Arial,sans-serif}
+h1,h2,p{margin:0}
+button,input{font:inherit;color:inherit}
+button,summary{cursor:pointer;touch-action:manipulation}
+button{border:none;background:none;padding:0}
+:focus-visible{outline:3px solid #ce8530;outline-offset:3px}
+[hidden]{display:none!important}
+header,main{width:min(880px,94%);margin:auto}
+header,.row,.label,.files,summary,.file{display:flex;align-items:center;gap:10px}
+header,.row,summary{justify-content:space-between}
+header{padding:18px 0 13px;border-bottom:1px solid var(--line);font-size:14px}
+.brand{font-size:21px;letter-spacing:-1px}
+.label{font-size:12px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase}
+.sample{display:flex;align-items:center;gap:7px}
+.sample:before{content:'';width:8px;height:8px;border-radius:50%;background:#c48528}
+main{padding:22px 0}
+.question,.answer,.share{width:92%;padding:24px 30px}
+.question{margin-left:auto;border-radius:20px 4px 20px 20px;background:var(--mint)}
+h1{font:normal clamp(28px,4.4vw,42px)/1.08 Georgia,serif;letter-spacing:-.04em;text-wrap:balance;margin:9px 0 15px}
+.files{gap:8px 18px;flex-wrap:wrap;font-size:14px}
+.file{gap:6px}
+svg{display:block;flex:none}
+.answer{margin-top:12px;background:var(--green);color:white;border-radius:4px 20px 20px}
+.answer .label{color:var(--lime)}
+h2{font-size:23px;letter-spacing:-.025em;line-height:1.17;margin:12px 0}
+.switch{display:grid;grid-template-columns: .8fr 1.2fr;max-width:430px;background:#092a22;padding:4px;border-radius:12px}
+.switch button{padding:10px 4px;border-radius:8px;font-weight:600;font-size:15px}
+.switch button[aria-pressed=true]{background:var(--lime);color:var(--green)}
+.chart{margin:23px 0 16px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px 16px}
+.chart b{font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums;text-align:right}
+.track{height:19px;border-radius:3px;background:#315449;overflow:hidden}
+.track i{display:block;background:var(--gold);height:100%;border-radius:inherit;transition:width .22s}
+.track:last-of-type i{background:var(--lime)}
+#count{color:#d6e0d6;font-size:14px}
+#insight{margin:13px 0 17px;line-height:1.45}
+#insight b{color:var(--lime)}
+details{border-top:1px solid #517267;padding-top:15px}
+summary{list-style:none;font-weight:600}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'+';font:24px/1 Arial;color:var(--lime)}
+details[open] summary:after{content:'−'}
+.source{margin:16px -10px -6px;padding:14px 15px;border-radius:12px;background:white;color:var(--green);font-size:14px}
+.source button{text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.source button:disabled{opacity:.5;cursor:default}
+.source h3{font-size:15px;margin:15px 0 6px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:left}
+th{font-size:12px;vertical-align:bottom}
+td,th{padding:5px 2px;border-bottom:1px solid var(--line)}
+td:last-child,th:last-child{text-align:right}
+input{padding:4px 2px;border:1px solid #a5b4a1;background:var(--paper);border-radius:5px;width:95px}
+input:invalid{border-color:#a82c00}
+#warning{color:#912c0f;display:block;font-weight:bold}
+.share{padding:18px 0}
+.share button{border:1px solid var(--green);border-radius:10px;font-weight:bold;padding:12px 17px;display:flex;gap:12px;align-items:center;justify-content:center}
+.share button:hover,.share button[aria-expanded=true]{background:var(--lime)}
+.share .row p{font-size:14px;color:#4d675e}
+#next{margin-top:18px;padding:22px 25px;background:white;border:1px solid var(--line);border-radius:4px 18px 18px}
+#next h2{margin:10px 0}
+#next p{margin-top:12px}
+.blank{background:var(--mint);padding:14px;border-radius:10px;margin-top:15px}
+.blank .row{justify-content:stretch;gap:8px;margin-top:10px}
+.blank .row span{flex:1;background:white;text-align:center;padding:10px 0;border-radius:6px}
+.note{color:#52665c;font-size:14px}
+@media(max-width:650px){
+ header{padding:12px 0;font-size:12px}.brand{font-size:18px}
+ .wide{display:none}
+ .label{font-size:10.5px;letter-spacing:.8px}
+ main{padding:14px 0}
+ .question,.answer{padding:17px 15px;width:97%}
+ h1{font-size:clamp(25px,7.55vw,32px);margin-bottom:12px}
+ h2{font-size:19px}
+ .files{font-size:12px;gap:6px 10px}
+ .switch button{font-size:14px}
+ .chart{gap:13px 10px;font-size:14px;margin:18px 0 12px}
+ .chart b{font-size:19px}.track{height:15px}
+ #count{font-size:13px}
+ #insight{font-size:15px;margin:10px 0 14px}
+ summary{font-size:15px}
+ .share{width:100%;padding:14px 0}
+ .share>.row,.source>.row{flex-direction:column;align-items:stretch}
+ .share>.row{text-align:center}
+ .share .row p{font-size:13px}
+ #next{padding:17px 15px}
+ .source{font-size:13px;padding:12px 7px}
+ .source button{align-self:start}
+ input{width:83px;font-size:13px}
+ th{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<header>
+ <div class="row"><b class="brand">КАДО</b><span>для РЦК<span class="wide"> Краснодарского края</span></span></div>
+ <span class="sample">Учебный макет</span>
+</header>
+<main>
+ <section class="question">
+  <div class="label">Эксперт РЦК &nbsp; / &nbsp; Прачечная отеля</div>
+  <h1>Помог новый график или белья стало меньше?</h1>
+  <p style="margin-bottom:12px">Сравни время ожидания при похожей загрузке смен.</p>
+  <div class="files">
+   <span class="file"><svg width="15" height="17" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path id="clip" d="M5 10.5 10.5 5a1.8 1.8 0 0 1 2.5 2.5L6 14.5a3.3 3.3 0 0 1-4.7-4.7l7.3-7.3a4.4 4.4 0 0 1 6.2 6.2l-7 7"/></svg>Журнал прачечной</span>
+   <span class="file"><svg width="15" height="17" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><use href="#clip"/></svg>Весовая ведомость</span>
+  </div>
+ </section>
+ <section class="answer">
+  <div class="label"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 9v2m4-6v10m4-13v16m4-12v8m4-5v2"/></svg>Помощник</div>
+  <h2>Среднее ожидание перед глажением</h2>
+  <div class="switch" role="group" aria-label="Объём белья за смену">
+   <button aria-pressed="true">Все смены</button>
+   <button aria-pressed="false">400–450 кг за смену</button>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+   <div class="chart">
+    <span>До<span class="wide"> смены графика</span></span><div class="track"><i></i></div><b></b>
+    <span>После</span><div class="track"><i></i></div><b></b>
+   </div>
+   <p id="count"></p>
+   <p id="insight"></p>
+  </div>
+  <details>
+   <summary>Открыть исходные замеры</summary>
+   <div class="source">
+    <div class="row"><p>Измените время начала глажения, чтобы проверить расчёт.</p><button id="reset" disabled>Сбросить правки</button></div>
+    <span id="warning" role="alert"></span>
+    <div id="tables"></div>
+    <p class="note" style="margin-top:12px">В каждой смене замерили две партии. Для каждой вычитаем время поступления из времени начала глажения и берём среднее по всем выбранным партиям. Вес указан за всю смену.</p>
+   </div>
+  </details>
+ </section>
+ <section class="share">
+  <div class="row">
+   <button id="share" aria-controls="next" aria-expanded="false">Поделиться с командой <span aria-hidden="true">↓</span></button>
+   <p>Предпросмотр для коллеги. Ничего не отправляется.</p>
+  </div>
+  <div id="next" hidden>
+   <div class="label">Другой отель &nbsp; / &nbsp; Подсказка коллеге</div>
+   <h2>Вам тоже нужно оценить новый график?</h2>
+   <p>Коллеги сравнивали очереди в сменах с похожей загрузкой. Пока вы на месте, попросите весовую ведомость вместе с журналом прачечной. Подстроим расчёт под ваши смены?</p>
+   <div class="blank"><b>Ожидание перед глажением</b><p>Выберите смены с близким весом белья и сравните среднее время от поступления партии до начала глажения.</p><div class="row"><span>До &nbsp; —</span><span>После &nbsp; —</span></div></div>
+   <p class="note">Коллега получит инструкцию и пустой расчёт. Файлы, записи и замеры первого отеля останутся в его проекте.</p>
+  </div>
+ </section>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const samples = [
+  [[300,40],[410,48],[440,52],[520,60]],
+  [[210,10],[240,14],[410,46],[440,50]]
+];
+const rows = samples.map((shifts,period) => shifts.flatMap(([kg,mean],i) =>
+  [480,660].map((start,j) => ({
+    kg, start, shift: period*4+i+1, original: start+mean+(j?2:-2)
+  }))));
+const filters = [...document.querySelectorAll('.switch button')];
+const times = document.querySelectorAll('.chart b');
+const bars = document.querySelectorAll('.track i');
+const clock = min => [Math.floor(min/60),min%60].map(n=>String(n).padStart(2,'0')).join(':');
+const num = n => n.toLocaleString('ru-RU',{maximumFractionDigits:4});
+let matched = false;
+rows.forEach((list,index)=>{
+  const name = index ? 'После смены графика' : 'До смены графика';
+  const table = document.createElement('table');
+  table.setAttribute('aria-label', name);
+  table.innerHTML = '<thead><tr><th>Смена</th><th>Вес, кг</th><th>Приход</th><th>Начало<br>глажения</th><th>Ждали,<br>мин</th></tr></thead>';
+  byId('tables').insertAdjacentHTML('beforeend','<h3>'+name+'</h3>');
+  byId('tables').append(table);
+  const body = table.createTBody();
+  list.forEach(row=>{
+    row.el = body.insertRow();
+    const time = clock(row.start);
+    row.el.innerHTML = '<td>'+row.shift+'</td><td>'+row.kg+'</td><td>'+time+'</td>'+
+      '<td><input type="time" required min="'+time+'" value="'+clock(row.original)+'" aria-label="Начало глажения, смена '+row.shift+', поступление '+time+'"></td><td></td>';
+    row.field = row.el.querySelector('input');
+    row.field.oninput = render;
+  });
+});
+function render(){
+  let invalid = false, changed = false;
+  const values = rows.map(list=>{
+    const selected = list.filter(row=>{
+      row.el.hidden = matched && (row.kg<400 || row.kg>450);
+      return !row.el.hidden;
+    });
+    let sum = 0;
+    for(const row of list){
+      const minutes = row.field.valueAsNumber / 60000;
+      changed ||= row.original !== minutes;
+      const valid = row.field.validity.valid;
+      row.el.lastElementChild.textContent = valid ? minutes-row.start : '—';
+      if(row.el.hidden) continue;
+      if(valid) sum += minutes-row.start;
+      else invalid = true;
+    }
+    return sum/selected.length;
+  });
+  byId('reset').disabled = !changed;
+  byId('warning').textContent = invalid ? 'Укажите время начала глажения не раньше поступления партии.' : '';
+  const [before,after] = values;
+  const delta = before-after;
+  const scale = Math.max(60, before, after);
+  values.forEach((v,i)=>{
+    times[i].textContent = invalid ? '—' : num(v)+' мин';
+    bars[i].style.width = (invalid?0:v/scale*100)+'%';
+  });
+  byId('count').textContent = matched ? 'По 2 смены и 4 партии до и после' : 'По 4 смены и 8 партий до и после';
+  const result = delta===0 ? 'Среднее ожидание одинаковое.' :
+    'Ожидание '+(delta>0?'сократилось':'выросло')+' на '+num(Math.abs(delta))+' мин.';
+  const note = matched ? 'При близкой загрузке данных пока мало. Проверьте результат ещё на нескольких сменах.' :
+    'После смены графика белья тоже стало меньше. Посмотрите, что изменится при загрузке 400–450 кг.';
+  byId('insight').innerHTML = invalid ? 'Проверьте время в исходных замерах.' : '<b>'+result+'</b> '+note;
+}
+filters.forEach((button,i)=>button.onclick=()=>{
+  matched = Boolean(i);
+  filters.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+  render();
+});
+byId('reset').onclick=()=>{
+  rows.flat().forEach(r=>r.field.value=clock(r.original));
+  render();
+};
+byId('share').onclick=function(){
+  const panel = byId('next');
+  panel.hidden = !panel.hidden;
+  this.setAttribute('aria-expanded',String(!panel.hidden));
+  this.querySelector('span').textContent = panel.hidden?'↓':'↑';
+  if(!panel.hidden) panel.scrollIntoView({block:'nearest'});
+};
+render();
+</script>
+</html>
