@@ -305,23 +305,23 @@ text_box(p2, 362, 322, 162, 16, 'В СРЕДНЕМ ПО 2 ПАРТИЯМ', size=
 text_box(p2, 362, 340, 162, 30, '55 минут', size=21.0, color='#DCE9A8', bold=True, lh=1.1, align='center')
 text_box(p2, 362, 372, 162, 16, 'из журнала прачечной', size=8.8, color='#E7EEE4', lh=1.15, align='center')
 
-# 3. LIVE TURN WITH HOTEL DIRECTOR (12.2 pt — readable on phone!)
+# 3. LIVE TURN IN CHAT DURING MEETING WITH HOTEL DIRECTOR (only Expert speaks to Assistant!)
 rect(p2, 48, 414, 499, 158, fill=INK_CARD, radius=8)
 text_box(
-    p2, 62, 424, 470, 24,
-    '<b style="color:#FAE4B9;">Директор отеля:</b> «А если в субботу белья на треть больше?»',
-    size=12.4, color='#FFFFFF', lh=1.25,
+    p2, 62, 423, 470, 16,
+    'НА ВСТРЕЧЕ С ОТЕЛЕМ · ЭКСПЕРТ МЕНЯЕТ РАСЧЁТ ПРЯМО В ЧАТЕ',
+    size=8.8, color='#B8C9BF', bold=True, lh=1.15,
 )
 text_box(
-    p2, 62, 454, 470, 48,
-    '<b style="color:#DCE9A8;">Эксперт:</b> «Добавь вес партии и сравни дни с похожей загрузкой. В субботу попробуем подавать бельё каждый час.»',
-    size=12.2, color='#F7F6EF', lh=1.28,
+    p2, 62, 443, 470, 62,
+    '<b style="color:#DCE9A8;">Эксперт:</b> «Директор отеля спросил про субботу, когда белья на треть больше. Добавь вес партии и сравни дни с похожей загрузкой — в субботу попробуем подавать бельё каждый час.»',
+    size=11.8, color='#FFFFFF', lh=1.28,
 )
-line(p2, 62, 510, 534, 510, color=RULE_DARK, width=0.6)
+line(p2, 62, 512, 534, 512, color=RULE_DARK, width=0.6)
 text_box(
-    p2, 62, 518, 470, 46,
+    p2, 62, 520, 470, 46,
     '<b>После пробного дня:</b> эксперт загружает новые замеры — и сразу видит реальное изменение ожидания при сопоставимой загрузке в Excel с формулами.',
-    size=10.6, color='#DCE9A8', lh=1.32,
+    size=10.4, color='#DCE9A8', lh=1.32,
 )
 
 # 4. CLOSING LOOP — WHAT THE NEXT EXPERT GETS (BIG QUOTE AT 14.2 pt!)
