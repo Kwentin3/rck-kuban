@@ -67,6 +67,7 @@ WHITE = (1.0, 1.0, 1.0)
 
 SRC_APRIL = 'https://rcckk.ru/media/novosti/v-regionalnom-tsentre-kompetentsiy-podveli-itogi-proektov-i-obsudili-voprosy-effektivnosti-vzaimodey/'
 DEMO_URL = 'https://kwentin3.github.io/rck-kuban/'
+TEL = 'tel:+79882398357'
 MAIL = 'mailto:kwentin3@mail.ru'
 TG = 'https://t.me/kado_agi'
 
@@ -190,8 +191,9 @@ def new_framed_page(doc, page_num):
     text_box(page, 36, 787, 92, 16, 'Декабрь 2026', size=8.4, color='#52665C', lh=1.15)
     text_box(page, 134, 787, 340, 16, 'Роман Разумный, КАДО · автоматизация рабочих процессов', size=8.4, color='#52665C', lh=1.15)
     text_box(page, 495, 787, 64, 16, f'{page_num:02d} / 03', size=8.4, color='#52665C', bold=True, lh=1.15, align='right')
-    link_text(page, 36, 806, 140, 'kwentin3@mail.ru', MAIL, size=8.8)
-    link_text(page, 182, 806, 120, 't.me/kado_agi', TG, size=8.8)
+    link_text(page, 36, 806, 120, '+7 (988) 239-83-57', TEL, size=8.8)
+    link_text(page, 160, 806, 130, 'kwentin3@mail.ru', MAIL, size=8.8)
+    link_text(page, 290, 806, 120, 't.me/kado_agi', TG, size=8.8)
     return page
 
 
@@ -470,7 +472,7 @@ for forbidden in (
     assert forbidden not in all_text.lower(), f'Запрещённая фраза в PDF: {forbidden}'
 
 uris = {lnk['uri'] for p in check_doc for lnk in p.get_links() if 'uri' in lnk}
-assert uris == {SRC_APRIL, DEMO_URL, MAIL, TG}, uris
+assert uris == {SRC_APRIL, DEMO_URL, TEL, MAIL, TG}, uris
 assert DEMO_URL in {lnk['uri'] for lnk in check_doc[1].get_links() if 'uri' in lnk}, 'Нет ссылки на демо на стр. 2'
 assert not any('github.com' in u.lower() for u in uris)
 
