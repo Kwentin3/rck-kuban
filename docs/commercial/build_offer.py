@@ -20,6 +20,11 @@ parser.add_argument(
     type=Path,
     default=Path(__file__).with_name('preview-page-2.png'),
 )
+parser.add_argument(
+    '--page3-preview',
+    type=Path,
+    default=Path(__file__).with_name('preview-page-3.png'),
+)
 args = parser.parse_args()
 args.output.parent.mkdir(parents=True, exist_ok=True)
 
@@ -450,35 +455,34 @@ for idx, (x, lbl, big, sub) in enumerate(check_steps):
 # 3 clean pillars
 pillars = [
     (
-        354, '01', 'Что КАДО уже умеет и за что берётся',
-        'Разбираем записи совещаний, голосовые заметки, таблицы из PDF и связанные листы Excel; проверяем попадание каждой цифры в нужный столбец и возвращаем рабочий Excel с формулами и фильтрами. Настраиваем среду, проверяем расчёты и обучаем команду.',
+        352, '01', 'Как КАДО помогает вашей команде',
+        'Ваш эксперт своими словами объясняет, какие смены можно сравнивать. Мы превращаем это правило в расчёт с формулами и фильтрами. Эксперт может проверить результат и уточнить правило. Для РЦК предлагаем собрать рабочую среду на базе ПО с открытым исходным кодом.',
     ),
     (
-        436, '02', 'Что остаётся у РЦК',
-        'Методика, все накопленные приёмы и расчёты, возможность уточнять правила на обычном русском без заявок разработчикам — и полная изоляция аудиозаписей и данных предприятий внутри их проектов.',
+        436, '02', 'Модели ИИ меняются. Экспертиза вашей команды остаётся с вами.',
+        'Методики, инструкции, инструменты и подключения к данным хранятся в среде РЦК отдельно от конкретной модели. Вы сможете проверить на знакомых задачах модель другого поставщика или собственную модель и подключить её после необходимой настройки, сохранив наработки команды.',
     ),
     (
-        510, '03', 'Что покажем как эскиз и что решим вместе',
-        'Саму рабочую среду покажем как эскиз (и в интерактивном примере по ссылке со стр. 2): как помощник находит кейс коллег, сохраняет доработанную методику без данных отеля и передаёт её дальше. Вместе с вашим экспертом выберем участок для проверки.',
+        520, '03', 'Что покажем как эскиз и что решим вместе',
+        'Саму рабочую среду покажем как эскиз (и в интерактивном примере со стр. 2): как помощник находит кейс коллег и передаёт способ сравнения смен, а журнал и записи планёрки остаются в проекте отеля. Вместе с вашим экспертом выберем участок для проверки.',
     ),
 ]
 for y, num, title, body in pillars:
     line(p3, 36, y - 8, W - 36, y - 8, color=RULE, width=0.6)
     text_box(p3, 36, y, 34, 24, num, size=14.0, color='#2B654E', bold=True, lh=1.15)
-    text_box(p3, 74, y, 485, 20, title, size=11.0, color='#20382F', bold=True, lh=1.2)
-    h_box = 60 if num in ('01', '03') else 48
-    text_box(p3, 74, y + 19, 485, h_box, body, size=9.5, color='#20382F', lh=1.34)
+    text_box(p3, 74, y, 485, 20, title, size=10.8, color='#20382F', bold=True, lh=1.2)
+    text_box(p3, 74, y + 19, 485, 58, body, size=9.4, color='#20382F', lh=1.33)
 
 # Dark CTA Box
-rect(p3, 36, 602, W - 72, 160, fill=INK, radius=8)
-text_box(p3, 54, 616, W - 108, 24, '15–20 минут без подготовки с вашей стороны', size=14.5, color='#DCE9A8', bold=True, lh=1.2)
+rect(p3, 36, 608, W - 72, 154, fill=INK, radius=8)
+text_box(p3, 54, 621, W - 108, 22, '15–20 минут без подготовки с вашей стороны', size=14.5, color='#DCE9A8', bold=True, lh=1.2)
 text_box(
-    p3, 54, 646, W - 108, 106,
+    p3, 54, 649, W - 108, 104,
     'Достаточно ответить «да» — сотрудникам ничего собирать не нужно.<br/><br/>'
     '• <b>Вживую покажем готовое:</b> как из учебного журнала и просьбы специалиста получается рабочий Excel — меняете <b>09:50 на 09:40</b> и проверяете пересчёт формул.<br/>'
     '• <b>На эскизе среды:</b> как опыт коллег помогает прямо на выезде.<br/>'
     '• <b>Итог встречи:</b> вместе с вашим экспертом выбираем задачу для проверки у вас.',
-    size=10.0, color='#FFFFFF', lh=1.36,
+    size=10.0, color='#FFFFFF', lh=1.35,
 )
 
 doc.subset_fonts()
@@ -514,11 +518,13 @@ assert uris == {SRC_APRIL, DEMO_URL, TEL, MAIL, TG}, uris
 assert DEMO_URL in {lnk['uri'] for lnk in check_doc[1].get_links() if 'uri' in lnk}, 'Нет ссылки на демо на стр. 2'
 assert not any('github.com' in u.lower() for u in uris)
 
-# Save full-scale Page 2 preview for GitHub review
+# Save full-scale Page 2 and Page 3 previews for GitHub review
 if args.page2_preview:
     args.page2_preview.parent.mkdir(parents=True, exist_ok=True)
-    # 1.6x (~952 px wide) — crisp full A4 page view for review
     check_doc[1].get_pixmap(matrix=fitz.Matrix(1.6, 1.6)).save(args.page2_preview)
+if args.page3_preview:
+    args.page3_preview.parent.mkdir(parents=True, exist_ok=True)
+    check_doc[2].get_pixmap(matrix=fitz.Matrix(1.6, 1.6)).save(args.page3_preview)
 
 if args.render_dir:
     args.render_dir.mkdir(parents=True, exist_ok=True)
