@@ -402,15 +402,19 @@ footer .row{gap:17px;flex-wrap:wrap}
    <div class="report-kicker">Отчёт для руководителя предприятия · Прачечная отеля</div>
    <h1>Помог новый график или белья стало меньше?</h1>
 
-   <div class="verdict-box" aria-live="polite">
+   <div class="verdict-box" aria-live="polite" id="reportVerdictBox">
     <span class="verdict-tag" id="reportVerdictTag">Предварительный вывод · Учебный пример</span>
     <p id="reportConclusion"></p>
-    <div class="metric-scope">
+    <div id="reportErrorActions" class="again" hidden style="margin-top:12px">
+     <button class="action" id="reportFixInChat" style="margin-top:0">Вернуться в чат и исправить время</button>
+     <button class="action secondary" id="reportResetData" style="margin-top:0">Сбросить правки замеров</button>
+    </div>
+    <div class="metric-scope" id="reportMetricScope">
      <b>Показатель:</b> время ожидания партии перед глажением (минуты). Из этих данных нельзя делать вывод о росте производительности всей прачечной.
     </div>
    </div>
 
-   <div class="compare-grid" aria-label="Сравнение времени ожидания в общем масштабе">
+   <div class="compare-grid" id="reportCompareGrid" aria-label="Сравнение времени ожидания в общем масштабе">
     <div class="compare-card" id="cardAll">
      <div class="compare-head">
       <h3>Все смены</h3>
@@ -436,7 +440,7 @@ footer .row{gap:17px;flex-wrap:wrap}
     </div>
    </div>
 
-   <section class="qa-box" aria-label="Вопросы помощнику по отчёту">
+   <section class="qa-box" id="reportQaBox" aria-label="Вопросы помощнику по отчёту">
     <div class="qa-head">
      <h2>Задать вопрос по отчёту</h2>
      <span class="qa-mode">Учебный режим · подготовленные вопросы по текущим замерам</span>
@@ -648,15 +652,31 @@ function updatePlan(){
 
 function renderReport(){
   const ds = computeDataset();
-  const totalShifts = ds.allCounts[0] + ds.allCounts[1];
   byId('reportPeriod').textContent = ds.includeExtra
     ? 'Период: 10 учебных смен (4 до и 6 после изменения графика)'
     : 'Период: первые 8 учебных смен (4 до и 4 после изменения графика)';
 
   if(!ds.ok){
-    byId('reportConclusion').textContent = 'В исходном журнале есть некорректное время начала глажения. Вернитесь в чат и исправьте отметки или сбросьте правки.';
+    byId('reportVerdictTag').textContent = 'Требуется проверка исходных замеров';
+    byId('reportConclusion').textContent = 'В исходном журнале указано время начала глажения раньше поступления партии. Расчёт и ответы по отчёту скрыты, чтобы не показывать устаревшие цифры — вернитесь в чат и исправьте отметку или сбросьте правки.';
+    byId('reportErrorActions').hidden = false;
+    byId('reportFixInChat').hidden = !enteredFromChat;
+    byId('reportMetricScope').hidden = true;
+    byId('reportCompareGrid').hidden = true;
+    byId('reportQaBox').hidden = true;
+    byId('reportShiftsDetails').hidden = true;
+    byId('qaAnswer').hidden = true;
+    byId('cardAll').classList.remove('highlighted');
+    byId('cardSame').classList.remove('highlighted');
     return;
   }
+
+  byId('reportVerdictTag').textContent = 'Предварительный вывод · Учебный пример';
+  byId('reportErrorActions').hidden = true;
+  byId('reportMetricScope').hidden = false;
+  byId('reportCompareGrid').hidden = false;
+  byId('reportQaBox').hidden = false;
+  byId('reportShiftsDetails').hidden = false;
 
   const [allB, allA] = ds.all;
   const [sameB, sameA] = ds.same;
@@ -692,10 +712,10 @@ function renderReport(){
   byId('repBarSameBefore').style.width = (sameB / maxVal * 100) + '%';
   byId('repBarSameAfter').style.width = (sameA / maxVal * 100) + '%';
 
-  // Dynamic first question label matching exact live difference (20 min -> 14 min after adding 2 shifts)
+  // Dynamic first question label matching exact live difference (20 мин, 14 мин, 22,5 мин)
   const q1Diff = num(Math.abs(allDiff));
   byId('qaBtnWhy').textContent = allDiff > 0
-    ? 'Почему вы сомневаетесь, если очередь сократилась на ' + q1Diff + ' минут?'
+    ? 'Почему вы сомневаетесь, если очередь сократилась на ' + q1Diff + ' мин?'
     : 'Почему общие цифры и смены 400–450 кг расходятся?';
 
   // Expandable full shift transparency table
@@ -741,10 +761,15 @@ function renderQaAnswer(key){
   const lightAfter = ds.afterShifts.filter(s => s.kg < 400).length;
 
   if(key === 'why'){
+    const sameDiffAbs = Math.abs(sameB - sameA);
+    const sameCountPhrase = ds.sameCounts[1] === 2 ? 'две такие смены' : ds.sameCounts[1] + ' такие смены';
+    const sameSentence = sameDiffAbs < 0.01
+      ? 'При загрузке 400–450 кг разницы нет (' + num(sameB) + ' → ' + num(sameA) + ' мин).'
+      : 'При загрузке 400–450 кг разница ' + (sameDiffAbs <= 5 ? 'всего ' : '') + num(sameDiffAbs) + ' мин (' + num(sameB) + ' → ' + num(sameA) + ' мин).';
     box.innerHTML =
       '<h3>Почему пока рано закреплять новый график</h3>' +
-      '<p>После изменения графика в ' + lightAfter + ' сменах белья было заметно меньше (210 и 240 кг вместо 400+ кг), поэтому общее среднее ожидание ' + describeChange(allB, allA) + ' (' + num(allB) + ' → ' + num(allA) + ' мин).</p>' +
-      '<p>Если сравнить только смены с похожей загрузкой (400–450 кг), ожидание ' + describeChange(sameB, sameA) + ' — с <b>' + num(sameB) + ' до ' + num(sameA) + ' минут</b>. Таких смен после изменения графика пока всего <b>' + ds.sameCounts[1] + '</b> — этого мало для уверенного решения.</p>' +
+      '<p>По всем сменам среднее ожидание ' + describeChange(allB, allA) + ' — с ' + num(allB) + ' до ' + num(allA) + ' мин. В ' + lightAfter + ' сменах после изменения графика белья было заметно меньше — 210 и 240 кг. Это могло повлиять на среднее.</p>' +
+      '<p>' + sameSentence + ' После изменения графика у нас лишь <b>' + sameCountPhrase + '</b>. Я бы проверил ещё несколько, прежде чем закреплять новый график.</p>' +
       '<div class="qa-inline-actions"><button class="qa-link-btn" id="qaJumpShifts">Показать выбранные смены →</button></div>';
     byId('qaJumpShifts').onclick = () => { qaShowAllShifts = false; renderQaAnswer('shifts'); };
   } else if(key === 'shifts'){
@@ -813,6 +838,20 @@ document.querySelectorAll('[data-open-report]').forEach(btn => {
   btn.onclick = () => showReportView(true);
 });
 byId('backToChat').onclick = () => showChatView();
+byId('reportFixInChat').onclick = () => {
+  showChatView();
+  const bad = rows.flat().find(r => !r.field.validity.valid);
+  if(bad){
+    const det = bad.field.closest('details');
+    if(det) det.open = true;
+    bad.field.scrollIntoView({block:'center', behavior:'smooth'});
+    bad.field.focus();
+  }
+};
+byId('reportResetData').onclick = () => {
+  rows.flat().forEach(r => r.field.value = clock(r.original));
+  render();
+};
 
 filters.forEach((button,i)=>button.onclick=()=>{
   matched = Boolean(i);
