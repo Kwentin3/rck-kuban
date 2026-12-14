@@ -178,12 +178,50 @@ def link_text(page, x, y, w, label, url, size=9.0, color_hex='#2B654E', color_rg
     })
 
 
+def draw_kado_mark(page, x, y, size=24.0):
+    """Оригинальный фирменный знак KADO из материалов SIFT 2026 (kado-mark.svg)."""
+    s = size / 60.0
+    ox = x - 2.0 * s
+    oy = y - 2.0 * s
+    teal = (0.075, 0.180, 0.208)    # #132E35
+    ivory = (0.969, 0.961, 0.941)   # #F7F5F0
+    copper = (0.831, 0.384, 0.220)  # #D46238
+
+    rect(page, x, y, size, size, fill=teal, radius=11.0 * s)
+    rect(page, ox + 17.0 * s, oy + 15.0 * s, 7.0 * s, 34.0 * s, fill=ivory, radius=1.5 * s)
+
+    upper = page.new_shape()
+    upper.draw_polyline([
+        fitz.Point(ox + 26.5 * s, oy + 32.0 * s),
+        fitz.Point(ox + 41.0 * s, oy + 15.5 * s),
+        fitz.Point(ox + 49.5 * s, oy + 15.5 * s),
+        fitz.Point(ox + 34.2 * s, oy + 32.0 * s),
+    ])
+    upper.finish(color=None, fill=ivory, closePath=True)
+    upper.commit()
+
+    lower = page.new_shape()
+    lower.draw_polyline([
+        fitz.Point(ox + 26.5 * s, oy + 32.0 * s),
+        fitz.Point(ox + 35.5 * s, oy + 32.0 * s),
+        fitz.Point(ox + 49.5 * s, oy + 48.5 * s),
+        fitz.Point(ox + 40.5 * s, oy + 48.5 * s),
+    ])
+    lower.finish(color=None, fill=copper, closePath=True)
+    lower.commit()
+
+
 def new_framed_page(doc, page_num):
     page = doc.new_page(width=W, height=H)
     rect(page, 0, 0, W, H, fill=PAPER)
-    # Header
-    text_box(page, 36, 22, 95, 22, 'КАДО', size=13.5, color='#20382F', bold=True, lh=1.1)
-    text_box(page, 155, 24, 260, 20, 'Для РЦК Краснодарского края', size=9.8, color='#20382F', lh=1.1, align='center')
+    # Header with original SIFT KADO mark
+    draw_kado_mark(page, 36, 17, size=24.0)
+    text_box(
+        page, 67, 21, 90, 22,
+        '<span style="letter-spacing:1.8pt;">KADO</span>',
+        size=13.2, color='#132E35', bold=True, lh=1.1,
+    )
+    text_box(page, 165, 24, 245, 20, 'Для РЦК Краснодарского края', size=9.8, color='#20382F', lh=1.1, align='center')
     text_box(page, 415, 24, 144, 20, 'Предложение к обсуждению', size=9.0, color='#52665C', lh=1.1, align='right')
     line(page, 36, 52, W - 36, 52, color=RULE, width=0.7)
     # Footer
