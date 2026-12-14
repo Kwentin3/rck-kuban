@@ -123,9 +123,9 @@ input:invalid{border-color:#a82c00}
 .diff-pill{font-size:13px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--mint);color:var(--green);white-space:nowrap}
 .compare-card.comparable .diff-pill{background:#fae4b9;color:#6c3708}
 .compare-sub{font-size:13px;color:var(--muted);margin-bottom:14px}
-.rchart{display:grid;grid-template-columns:52px minmax(0,1fr) 68px;align-items:center;gap:10px 12px}
+.rchart{display:grid;grid-template-columns:48px minmax(0,1fr) 78px;align-items:center;gap:10px 10px}
 .rchart span{font-size:13.5px;color:var(--muted);font-weight:600}
-.rchart b{font-size:17px;text-align:right;font-variant-numeric:tabular-nums;color:var(--green)}
+.rchart b{font-size:16.5px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;color:var(--green)}
 .rtrack{height:14px;border-radius:4px;background:#dce4d8;overflow:hidden}
 .rtrack i{display:block;height:100%;border-radius:inherit;transition:width .22s}
 .rtrack.before i{background:#d48d3b}
@@ -743,7 +743,7 @@ function renderQaAnswer(key){
   if(key === 'why'){
     box.innerHTML =
       '<h3>Почему пока рано закреплять новый график</h3>' +
-      '<p>После изменения графика в ' + lightAfter + ' сменах белья было заметно меньше (210 и 240 кг вместо 400+ кг), поэтому общая средняя очередь ' + describeChange(allB, allA) + ' (' + num(allB) + ' → ' + num(allA) + ' мин).</p>' +
+      '<p>После изменения графика в ' + lightAfter + ' сменах белья было заметно меньше (210 и 240 кг вместо 400+ кг), поэтому общее среднее ожидание ' + describeChange(allB, allA) + ' (' + num(allB) + ' → ' + num(allA) + ' мин).</p>' +
       '<p>Если сравнить только смены с похожей загрузкой (400–450 кг), ожидание ' + describeChange(sameB, sameA) + ' — с <b>' + num(sameB) + ' до ' + num(sameA) + ' минут</b>. Таких смен после изменения графика пока всего <b>' + ds.sameCounts[1] + '</b> — этого мало для уверенного решения.</p>' +
       '<div class="qa-inline-actions"><button class="qa-link-btn" id="qaJumpShifts">Показать выбранные смены →</button></div>';
     byId('qaJumpShifts').onclick = () => { qaShowAllShifts = false; renderQaAnswer('shifts'); };
