@@ -1,6 +1,7 @@
-"""Сборка трёх страниц предложения и превью. Python 3, PyMuPDF, fonttools, pypdf."""
 from pathlib import Path
 import argparse
+import html
+import re
 
 import fitz
 from fontTools.ttLib import TTFont as FontToolsFont
@@ -50,246 +51,390 @@ CMAP = {
     'bold': set(FontToolsFont(str(FONT_BOLD)).getBestCmap()),
 }
 
+W, H = 595.28, 841.89  # A4 in pt
+INK = (0.125, 0.220, 0.184)         # #20382F
+INK_DEEP = (0.086, 0.157, 0.129)    # #162821
+INK_CARD = (0.161, 0.275, 0.227)    # #29463A
+INK_BUBBLE = (0.200, 0.333, 0.275)  # #335546
+GREEN = (0.169, 0.396, 0.306)       # #2B654E
+MUTED = (0.322, 0.400, 0.361)       # #52665C
+PAPER = (0.969, 0.965, 0.937)       # #F7F6EF
+PALE = (0.906, 0.933, 0.894)        # #E7EEE4
+WARM_CARD = (0.945, 0.933, 0.902)   # #F1EEE6
+LIME = (0.863, 0.914, 0.659)        # #DCE9A8
+RULE = (0.796, 0.839, 0.796)        # #CBD6CB
+RULE_DARK = (0.349, 0.486, 0.424)   # #597C6C
+WHITE = (1.0, 1.0, 1.0)
 
 SRC_APRIL = 'https://rcckk.ru/media/novosti/v-regionalnom-tsentre-kompetentsiy-podveli-itogi-proektov-i-obsudili-voprosy-effektivnosti-vzaimodey/'
 MAIL = 'mailto:kwentin3@mail.ru'
 TG = 'https://t.me/kado_agi'
-DEMO = 'https://kwentin3.github.io/rck-kuban/'
+
+FONT_ARCHIVE = fitz.Archive(str(FONT_REG.parent))
+BASE_CSS = f"""
+@font-face {{
+    font-family: "DocFont";
+    src: url("{FONT_REG.name}");
+    font-weight: normal;
+    font-style: normal;
+}}
+@font-face {{
+    font-family: "DocFont";
+    src: url("{FONT_BOLD.name}");
+    font-weight: bold;
+    font-style: normal;
+}}
+* {{
+    font-family: "DocFont";
+    margin: 0;
+    padding: 0;
+}}
+p {{
+    margin: 0;
+}}
+"""
 
 
-W, H = 595.28, 841.89
-PAPER, INK, MUTED, LINE = 'F8F7F0', '16392F', '446157', 'C4D1C6'
-GREEN, MINT, LIME, WHITE = '23654D', 'E5EFE4', 'DDF2A5', 'FFFFFF'
-DARK, FAINT = '123A31', 'C1D9C9'
-FONTS = {'reg': fitz.Font(fontfile=str(FONT_REG)), 'bold': fitz.Font(fontfile=str(FONT_BOLD))}
+def check_glyphs(markup: str):
+    visible = html.unescape(re.sub(r'<[^>]*>', '', markup))
+    for ch in visible:
+        if ch.isspace():
+            continue
+        code = ord(ch)
+        if code not in CMAP['reg'] or code not in CMAP['bold']:
+            raise ValueError(f'Отсутствует глиф {ch!r} (U+{code:04X}) в шрифте {FONT_REG.name}')
+
+
+def rect(page, x, y, w, h, fill=None, stroke=None, stroke_w=0.7, radius=0.0):
+    assert 0 <= x and x + w <= W + 0.5 and 0 <= y and y + h <= H + 0.5, (x, y, w, h)
+    r = fitz.Rect(x, y, x + w, y + h)
+    shape = page.new_shape()
+    if radius > 0:
+        frac = min(0.5, radius / min(w, h))
+        shape.draw_rect(r, radius=frac)
+    else:
+        shape.draw_rect(r)
+    shape.finish(color=stroke, fill=fill, width=stroke_w)
+    shape.commit()
+    return r
+
+
+def line(page, x1, y1, x2, y2, color=RULE, width=0.7):
+    shape = page.new_shape()
+    shape.draw_line(fitz.Point(x1, y1), fitz.Point(x2, y2))
+    shape.finish(color=color, width=width)
+    shape.commit()
+
+
+def text_box(page, x, y, w, h, markup, size=11, color='#20382F', bold=False, lh=1.35, align='left'):
+    check_glyphs(markup)
+    weight = 'bold' if bold else 'normal'
+    r = fitz.Rect(x, y, x + w, y + h)
+    wrapped = (
+        f'<div style="font-size:{size}pt;line-height:{lh};color:{color};'
+        f'font-weight:{weight};text-align:{align};">{markup}</div>'
+    )
+    spare, scale = page.insert_htmlbox(r, wrapped, css=BASE_CSS, archive=FONT_ARCHIVE, scale_low=1.0)
+    assert spare >= -0.5 and scale == 1.0, (
+        f'Переполнение блока ({x},{y},{w},{h}): spare={spare:.1f}, scale={scale}, text={markup[:80]!r}'
+    )
+    return y + (h - max(0.0, spare))
+
+
+def pill(page, x, y, w, h, label, bg, fg_hex, size=8.4, bold=True):
+    rect(page, x, y, w, h, fill=bg, radius=h / 2)
+    text_box(
+        page, x + 2, y + (h - size * 1.25) / 2 - 0.5, w - 4, h,
+        label, size=size, color=fg_hex, bold=bold, lh=1.15, align='center',
+    )
+
+
+def link_text(page, x, y, w, label, url, size=9.0, color_hex='#2B654E', color_rgb=GREEN):
+    check_glyphs(label)
+    f = fitz.Font(fontfile=str(FONT_REG))
+    text_w = f.text_length(label, fontsize=size)
+    assert text_w <= w, (label, text_w, w)
+    h = size * 1.45
+    text_box(page, x, y, w, h + 4, label, size=size, color=color_hex, lh=1.25)
+    line(page, x, y + size * 1.22, x + text_w, y + size * 1.22, color=color_rgb, width=0.6)
+    page.insert_link({
+        'kind': fitz.LINK_URI,
+        'from': fitz.Rect(x, y - 1, x + text_w + 1, y + h),
+        'uri': url,
+    })
+
+
+def new_framed_page(doc, page_num):
+    page = doc.new_page(width=W, height=H)
+    rect(page, 0, 0, W, H, fill=PAPER)
+    # Header
+    text_box(page, 36, 22, 95, 22, 'КАДО', size=13.5, color='#20382F', bold=True, lh=1.1)
+    text_box(page, 155, 24, 260, 20, 'Для РЦК Краснодарского края', size=9.8, color='#20382F', lh=1.1, align='center')
+    text_box(page, 415, 24, 144, 20, 'Предложение к обсуждению', size=9.0, color='#52665C', lh=1.1, align='right')
+    line(page, 36, 52, W - 36, 52, color=RULE, width=0.7)
+    # Footer
+    line(page, 36, 778, W - 36, 778, color=RULE, width=0.7)
+    text_box(page, 36, 787, 92, 16, 'Декабрь 2026', size=8.4, color='#52665C', lh=1.15)
+    text_box(page, 134, 787, 340, 16, 'Роман Разумный, КАДО · автоматизация рабочих процессов', size=8.4, color='#52665C', lh=1.15)
+    text_box(page, 495, 787, 64, 16, f'{page_num:02d} / 03', size=8.4, color='#52665C', bold=True, lh=1.15, align='right')
+    link_text(page, 36, 806, 140, 'kwentin3@mail.ru', MAIL, size=8.8)
+    link_text(page, 182, 806, 120, 't.me/kado_agi', TG, size=8.8)
+    return page
+
+
 doc = fitz.open()
 doc.set_metadata({
     'title': 'КАДО для РЦК Краснодарского края — среда, которая учится у вашей команды',
-    'author': 'КАДО · Роман Разумный',
+    'author': 'КАДО',
     'subject': 'Предложение к обсуждению',
 })
 
+# ==============================================================================
+# PAGE 1 — СРЕДА, КОТОРАЯ УЧИТСЯ У ВАШЕЙ КОМАНДЫ
+# ==============================================================================
+p1 = new_framed_page(doc, 1)
 
-def color(value):
-    return tuple(byte / 255 for byte in bytes.fromhex(value))
+text_box(p1, 36, 66, 523, 18, 'ЖИВАЯ СРЕДА С ИИ ДЛЯ ЭКСПЕРТОВ РЦК', size=8.8, color='#2B654E', bold=True, lh=1.2)
+text_box(
+    p1, 36, 86, 523, 66,
+    'Среда, которая учится<br/>у вашей команды',
+    size=26.5, color='#20382F', bold=True, lh=1.14,
+)
+text_box(
+    p1, 36, 156, 520, 48,
+    'Помогает эксперту на текущем проекте сегодня — и передаёт его находку коллеге, чтобы завтра на другом выезде не упустить важное.',
+    size=11.8, color='#20382F', lh=1.38,
+)
+line(p1, 36, 210, W - 36, 210, color=RULE, width=0.7)
 
+text_box(p1, 36, 222, 523, 24, 'Как дополнить уже работающий обмен опытом РЦК', size=13.8, color='#2B654E', bold=True, lh=1.2)
+text_box(
+    p1, 36, 250, 523, 64,
+    'На разборе проектов «Надежды» и «Юг-полимера» 7 апреля прозвучала точная цель: <b>«когда лучшие практики становятся общим достоянием, мы превращаем единичные успехи в систему»</b>. На SIFT ваши коллеги добавили практический контекст — сложности сопровождения проектов в Excel и интерес к ИИ.',
+    size=10.7, color='#20382F', lh=1.40,
+)
+text_box(
+    p1, 36, 320, 523, 62,
+    'РЦК уже разбирает проекты и распространяет методики. Рабочая среда с ИИ дополняет эти разборы в поле: помогает быстрее обновлять расчёты после новых замеров, собирать нужный анализ словами эксперта и вовремя подсказывать приём коллеге, даже если он пропустил встречу.',
+    size=10.7, color='#20382F', lh=1.40,
+)
+link_text(p1, 36, 388, 460, 'Источник: разбор проектов «Надежды» и «Юг-полимера» от 07.04.2026, rcckk.ru', SRC_APRIL, size=9.0)
 
-def box(x, y, w, h, fill, radius=0):
-    assert 0 <= x < x + w <= W and 0 <= y < y + h <= H
-    page.draw_rect((x, y, x+w, y+h), color=None, fill=color(fill),
-                   radius=min(radius / min(w, h), 0.5) if radius else None)
+line(p1, 36, 414, W - 36, 414, color=RULE, width=0.7)
+text_box(p1, 36, 426, 523, 24, 'Как меняется рабочий день эксперта', size=14.0, color='#2B654E', bold=True, lh=1.2)
 
+cards_p1 = [
+    (
+        36, '01 · На выезде',
+        'Эксперт загружает Excel с замерами, голосовые заметки и аудио совещаний и планёрок. Помощник сверяет весь контекст с опытом команды и подсказывает, что добрать до отъезда.',
+    ),
+    (
+        215, '02 · На встрече и после',
+        'Своими словами эксперт меняет расчёт прямо во время разговора с предприятием. После пробного дня и повторных замеров таблицы обновляются без ручной пересборки.',
+    ),
+    (
+        394, '03 · Для всей команды',
+        'Улучшенный приём без записей и данных клиента пополняет возможности центра — и сам всплывает у коллеги на похожем потоке, даже если он не знал, что искать.',
+    ),
+]
+for x, title, body in cards_p1:
+    rect(p1, x, 458, 166, 182, fill=PALE, radius=7)
+    rect(p1, x + 12, 470, 38, 3.2, fill=GREEN, radius=1.6)
+    text_box(p1, x + 12, 480, 142, 24, title, size=10.8, color='#20382F', bold=True, lh=1.2)
+    text_box(p1, x + 12, 508, 142, 126, body, size=9.8, color='#20382F', lh=1.36)
 
-def line(x1, y1, x2, y2, ink=LINE, width=.8):
-    page.draw_line((x1, y1), (x2, y2), color=color(ink), width=width)
+rect(p1, 36, 654, W - 72, 106, fill=INK, radius=8)
+text_box(p1, 54, 670, W - 108, 24, 'Через год у команды — собственная растущая база приёмов', size=13.2, color='#DCE9A8', bold=True, lh=1.2)
+text_box(
+    p1, 54, 698, W - 108, 50,
+    'Каждый проект оставляет после себя не только отчёт, но и проверенные расчёты и полевые подсказки по отраслям края. Все накопленные инструменты остаются в распоряжении РЦК.',
+    size=10.5, color='#F7F6EF', lh=1.40,
+)
 
+# ==============================================================================
+# PAGE 2 — ЧИСТЫЙ ЧАТ-ВОРКФЛОУ (ПРОЦЕСС И РЕЗУЛЬТАТ, КРУПНО ПОД 390 px!)
+# ==============================================================================
+p2 = new_framed_page(doc, 2)
 
-def text(x, y, content, size, ink=INK, bold=False, *, width=None, align='left', leading=None):
-    """Place explicit lines by baseline and reject overflow instead of scaling text."""
-    name = 'bold' if bold else 'reg'
-    font = FONTS[name]
-    for row, value in enumerate(content.splitlines()):
-        missing = {c for c in value if ord(c) not in CMAP[name]}
-        assert not missing, f'Нет символов {missing} в шрифте {font.name}'
-        length = font.text_length(value, fontsize=size)
-        if width is not None and length > width + 0.1:
-            raise ValueError(f'Стр. {page.number+1}, строка {y}: {length:.1f} > {width}: {value}')
-        left = x - length * {'left': 0, 'right': 1, 'center': .5}[align]
-        base = y + row * (leading or 1.32 * size)
-        assert 0 < left <= left+length < W and 0 < base-size < base < H
-        page.insert_text((left, base), value, fontname=name, fontsize=size, color=color(ink))
-    return length
+text_box(p2, 36, 58, 523, 16, 'ОДИН ВЫЕЗД В ПРАЧЕЧНОЙ · ЭСКИЗ РАБОЧЕЙ СРЕДЫ', size=8.8, color='#2B654E', bold=True, lh=1.15)
+text_box(p2, 36, 75, 523, 30, 'За час до отъезда: живой чат с помощником', size=21.0, color='#20382F', bold=True, lh=1.15)
+text_box(
+    p2, 36, 108, 523, 18,
+    'Контекст — прачечная («Надежда»). Диалог и цифры учебные, никому не приписаны.',
+    size=9.2, color='#52665C', lh=1.22,
+)
 
+# MAIN CHAT WINDOW (pure Chat UI — only case title in header, real attachment chips in bubbles!)
+rect(p2, 36, 132, W - 72, 488, fill=INK, radius=9)
 
-def link(x, base, label, uri, size=10, ink=GREEN):
-    w = text(x, base, label, size, ink)
-    line(x, base+2.8, x+w, base+2.8, ink, .55)
-    page.insert_link({'kind': fitz.LINK_URI, 'from': fitz.Rect(x, base-size, x+w, base+5), 'uri': uri})
+# Clean chat app header: only case title + export button
+rect(p2, 43, 139, W - 86, 28, fill=INK_DEEP, radius=5)
+for dx, col in [(56, (0.85, 0.42, 0.36)), (67, (0.90, 0.72, 0.34)), (78, (0.45, 0.74, 0.49))]:
+    shape = p2.new_shape()
+    shape.draw_circle(fitz.Point(dx, 153), 3.0)
+    shape.finish(color=None, fill=col)
+    shape.commit()
+text_box(p2, 94, 146, 280, 16, 'Прачечная · пилотный поток', size=10.2, color='#FFFFFF', bold=True, lh=1.15)
+pill(p2, 404, 144, 140, 18, 'Excel с формулами ↓', bg=LIME, fg_hex='#20382F', size=8.2)
 
+# --- MESSAGE 1: EXPERT (left bubble, with real attachment chips!) ---
+rect(p2, 48, 175, 444, 62, fill=INK_CARD, radius=8)
+pill(p2, 60, 183, 110, 17, 'Хронометраж.xlsx', bg=INK_DEEP, fg_hex='#DCE9A8', size=8.0, bold=False)
+pill(p2, 176, 183, 98, 17, 'Голосовая 2:10', bg=INK_DEEP, fg_hex='#DCE9A8', size=8.0, bold=False)
+pill(p2, 280, 183, 104, 17, 'Аудио планёрки', bg=INK_DEEP, fg_hex='#DCE9A8', size=8.0, bold=False)
+text_box(
+    p2, 60, 205, 420, 28,
+    '<b style="color:#DCE9A8;">Эксперт:</b> До отъезда час. Глянь замеры и планёрку — где теряется время?',
+    size=11.0, color='#FFFFFF', lh=1.24,
+)
 
-def frame(num):
-    global page
-    page = doc.new_page(width=W, height=H)
-    page.insert_font(fontname='reg', fontfile=str(FONT_REG))
-    page.insert_font(fontname='bold', fontfile=str(FONT_BOLD))
-    box(0, 0, W, H, PAPER)
-    for i, h in enumerate((6, 11, 16)):
-        box(33 + i*5.8, 35-h, 3.9, h, GREEN, 1.4)
-    text(54, 35, 'КАДО', 15.2, INK, True)
-    text(562, 34, 'Для РЦК Краснодарского края', 11.4, MUTED, align='right')
-    line(33, 49, 562, 49)
-    line(33, 789, 562, 789)
-    text(33, 813, 'Роман Разумный', 10.3, INK, True)
-    link(153, 813, 'kwentin3@mail.ru', MAIL, 10.3)
-    link(277, 813, 't.me/kado_agi', TG, 10.3)
-    text(562, 813, f'0{num}  /  03', 10.6, MUTED, True, align='right')
+# --- MESSAGE 2: ASSISTANT (right bubble, lime bar, BIG hero question!) ---
+rect(p2, 74, 245, 473, 98, fill=INK_BUBBLE, radius=8)
+rect(p2, 74, 256, 4.5, 76, fill=LIME, radius=2.2)
+text_box(
+    p2, 90, 253, 446, 42,
+    '<b style="color:#DCE9A8;">Помощник:</b> «Время глажения есть. А сколько бельё ждало в очереди?»',
+    size=14.6, color='#FFFFFF', bold=True, lh=1.20,
+)
+text_box(
+    p2, 90, 297, 446, 40,
+    'В записи планёрки говорили о заторе у катка, но в Excel только длительность глажения. Коллеги сверяли две отметки в журнале — успеете его взять?',
+    size=10.4, color='#E7EEE4', lh=1.26,
+)
 
+# --- MESSAGE 3: EXPERT (left bubble, attaches laundry journal) ---
+rect(p2, 48, 351, 444, 48, fill=INK_CARD, radius=8)
+pill(p2, 60, 359, 132, 17, 'Журнал_прачечная.xlsx', bg=INK_DEEP, fg_hex='#DCE9A8', size=8.0, bold=False)
+text_box(
+    p2, 60, 378, 420, 18,
+    '<b style="color:#DCE9A8;">Эксперт:</b> Загрузил журнал. Покажи ожидание по каждой партии.',
+    size=10.8, color='#FFFFFF', lh=1.2,
+)
 
-def attachment(x, y, label, *, audio=False):
-    """Attachment shown directly in the expert's message."""
-    size = 10.8
-    w = FONTS['reg'].text_length(label, fontsize=size) + 36
-    fg, bg = INK, 'CFDFD3'
-    box(x, y, w, 22, bg, 5)
-    if audio:
-        for i, h in enumerate((4, 9, 12, 6, 8)):
-            line(x+8+i*2.5, y+11-h/2, x+8+i*2.5, y+11+h/2, fg, 1.35)
-    else:
-        page.draw_rect((x+8, y+6, x+19, y+16), color=color(fg), width=.85)
-        line(x+8, y+9.5, x+19, y+9.5, fg)
-        line(x+12, y+6, x+12, y+16, fg)
-    text(x+25, y+15, label, size, fg)
-    return x+w+7
+# --- MESSAGE 4: ASSISTANT (right bubble with inline verifiable calculation card!) ---
+rect(p2, 74, 407, 473, 86, fill=INK_DEEP, radius=8)
+rect(p2, 74, 417, 4.5, 66, fill=LIME, radius=2.2)
+text_box(p2, 90, 415, 252, 26, '09:00 → 09:50   <b style="color:#DCE9A8;">— 50 минут</b>', size=13.2, color='#FFFFFF', lh=1.2)
+text_box(p2, 90, 444, 252, 26, '12:00 → 13:00   <b style="color:#DCE9A8;">— 60 минут</b>', size=13.2, color='#FFFFFF', lh=1.2)
+text_box(p2, 90, 472, 252, 16, 'Помощник · формулы в Excel готовы', size=8.6, color='#B8C9BF', lh=1.15)
+rect(p2, 356, 416, 178, 68, fill=INK_CARD, radius=6)
+text_box(p2, 364, 422, 162, 14, 'В СРЕДНЕМ ПО 2 ПАРТИЯМ', size=8.0, color='#B8C9BF', bold=True, lh=1.15, align='center')
+text_box(p2, 364, 439, 162, 26, '55 минут', size=18.5, color='#DCE9A8', bold=True, lh=1.1, align='center')
+text_box(p2, 364, 466, 162, 14, 'из журнала прачечной', size=8.2, color='#E7EEE4', lh=1.15, align='center')
 
+# --- MESSAGE 5: EXPERT (left bubble, adapts calc during meeting with hotel) ---
+rect(p2, 48, 501, 444, 62, fill=INK_CARD, radius=8)
+text_box(
+    p2, 60, 508, 420, 52,
+    '<b style="color:#DCE9A8;">Эксперт:</b> Директор отеля спросил про субботу (+30% белья). Добавь вес партии и сравни дни с похожей загрузкой — в субботу проверим подачу каждый час.',
+    size=10.6, color='#FFFFFF', lh=1.28,
+)
 
-# 1. A familiar task, then the wider benefit for the centre.
-frame(1)
-text(33, 81, 'РАБОЧАЯ СРЕДА С ИИ ДЛЯ ЭКСПЕРТОВ РЦК', 11, GREEN, True)
-text(31, 130, 'Среда, которая учится\nу вашей команды', 38.5, INK, True, width=530, leading=45)
-text(33, 217,
-     'Эксперт создаёт инструмент под свою задачу прямо в чате.\n'
-     'На другом выезде помощник предложит его коллеге,\n'
-     'даже если он не знает, что искать.',
-     16.4, GREEN, width=530, leading=22.5)
+# --- MESSAGE 6: ASSISTANT (compact confirmation bubble closing the loop!) ---
+rect(p2, 74, 571, 473, 40, fill=INK_BUBBLE, radius=8)
+rect(p2, 74, 579, 4.5, 24, fill=LIME, radius=2.2)
+text_box(
+    p2, 90, 578, 446, 30,
+    '<b style="color:#DCE9A8;">Помощник:</b> Добавил столбец веса в Excel с формулами. Загрузите замеры после субботы — сравню при сопоставимой загрузке.',
+    size=9.8, color='#F7F6EF', lh=1.24,
+)
 
-line(33, 291, 562, 291)
-text(33, 329, 'Завтра разбор. Сегодня пришли новые замеры.', 20.2, INK, True, width=530)
-text(33, 361,
-     'Фото и голосовые заметки в телефоне, хронометраж\n'
-     'в Excel, план мероприятий в PDF. Чтобы найти устаревшие\n'
-     'цифры, эксперт прикрепляет материалы к чату проекта.',
-     15, width=529, leading=21)
+# --- BELOW CHAT: NEXT VISIT AT ANOTHER HOTEL (HOW THE ENVIRONMENT LEARNS) ---
+rect(p2, 36, 632, W - 72, 134, fill=PALE, radius=8)
+rect(p2, 46, 644, 4.5, 110, fill=GREEN, radius=2.2)
+text_box(
+    p2, 62, 642, 482, 16,
+    'СЛЕДУЮЩИЙ ВЫЕЗД · ДРУГОЙ ОТЕЛЬ',
+    size=9.0, color='#2B654E', bold=True, lh=1.15,
+)
+text_box(
+    p2, 62, 661, 482, 42,
+    'Помощник: «В журнале есть вес партий? При разной загрузке сравнение может обмануть.»',
+    size=13.2, color='#20382F', bold=True, lh=1.24,
+)
+text_box(
+    p2, 62, 709, 482, 50,
+    'После разбора автор сохранил улучшенный приём без аудиозаписей и данных гостиницы — на новом выезде помощник сам подсказал его коллеге.',
+    size=10.0, color='#20382F', lh=1.32,
+)
 
-box(33, 426, 529, 159, DARK, 14)
-text(51, 452, 'ЧАТ ПРОЕКТА    /    ЭСКИЗ', 10.2, FAINT, True)
-text(51, 481, 'Обнови расчёт и сверь его с планом мероприятий.', 16.1, WHITE, True, width=494)
-line(51, 498, 544, 498, '477064')
-text(51, 525, 'Помощник', 11.5, LIME, True)
-text(51, 549,
-     'Расчёт обновил. В пункте 3 плана осталось прежнее время\n'
-     'ожидания. Показать этот пункт и новый замер рядом?',
-     15.3, WHITE, width=492, leading=20)
+# ==============================================================================
+# PAGE 3 — ОДНА ЖИВАЯ ПРОВЕРКА НА ВСТРЕЧЕ + РОЛИ + ЕДИНОЕ ПРИГЛАШЕНИЕ
+# ==============================================================================
+p3 = new_framed_page(doc, 3)
 
-text(33, 631, 'А если коллега пропустил разбор?', 21.2, INK, True, width=529)
-text(33, 664,
-     'На разборе проектов «Надежды» и «Юг-полимера» Ирина\n'
-     'Безсмельницына говорила о том, как лучшие практики\n'
-     'становятся общим достоянием. Мы предлагаем передавать\n'
-     'вместе с опытом сам инструмент для проверки гипотезы.',
-     15, width=529, leading=21)
-link(33, 762, 'Разбор проектов РЦК, 7 апреля 2026 года', SRC_APRIL, 10.8)
-text(562, 762, 'Пример на следующей странице', 11.1, GREEN, True, align='right')
+text_box(p3, 36, 62, 523, 18, 'ПОЧЕМУ КАДО · ЧТО ПРОВЕРИМ ВЖИВУЮ ЗА 15–20 МИНУТ', size=8.8, color='#2B654E', bold=True, lh=1.2)
+text_box(p3, 36, 80, 523, 36, 'Одна проверка вместо обещаний на словах', size=21.5, color='#20382F', bold=True, lh=1.15)
+text_box(
+    p3, 36, 118, 523, 24,
+    'Работаем с голосовыми заметками, аудио совещаний, PDF и связанными листами Excel.',
+    size=9.8, color='#52665C', lh=1.28,
+)
 
-# 2. The comparison is an answer in the conversation. Both samples are illustrative.
-frame(2)
-text(32, 84, 'Помог новый график или белья стало меньше?', 20.8, INK, True, width=531)
-text(33, 109, 'Эскиз чата по мотивам проекта РЦК в «Надежде». Данные учебные.', 12.5, MUTED)
+# HERO CONCRETE CHECK CARD (09:50 -> 09:40, 50 -> 40, average 55 -> 50)
+rect(p3, 36, 150, W - 72, 188, fill=PALE, radius=8)
+rect(p3, 50, 162, 46, 3.2, fill=GREEN, radius=1.6)
+text_box(
+    p3, 50, 171, 495, 22,
+    'Что проверите сами прямо на встрече (готовая возможность КАДО)',
+    size=11.6, color='#2B654E', bold=True, lh=1.2,
+)
+text_box(
+    p3, 50, 195, 495, 34,
+    'Мы сами подготовим учебный журнал по мотивам вашего проекта. Вы меняете одну ячейку — и проверяете живой пересчёт и исходную формулу в Excel:',
+    size=10.0, color='#20382F', lh=1.34,
+)
 
-box(27, 125, 541, 650, DARK, 15)
-text(45, 152, 'Прачечная отеля', 14, WHITE, True)
-text(548, 152, 'До отъезда один час', 12.2, LIME, True, align='right')
-line(45, 163, 548, 163, '497063')
+# 3 visual step boxes for the check
+check_steps = [
+    (50, '1 · Исправляем время', '09:50 → 09:40', 'начало глажения 1-й партии'),
+    (220, '2 · Ожидание партии 1', '50 → 40 мин', 'пересчиталось по формуле'),
+    (390, '3 · Среднее по журналу', '55 → 50 мин', 'видна исходная строка'),
+]
+for idx, (x, lbl, big, sub) in enumerate(check_steps):
+    rect(p3, x, 236, 154, 86, fill=WHITE, radius=6)
+    text_box(p3, x + 10, 244, 134, 16, lbl, size=8.6, color='#52665C', bold=True, lh=1.15)
+    text_box(p3, x + 10, 263, 134, 26, big, size=14.2, color='#20382F', bold=True, lh=1.15)
+    text_box(p3, x + 10, 293, 134, 24, sub, size=8.6, color='#2B654E', lh=1.2)
+    if idx < 2:
+        text_box(p3, x + 154, 268, 16, 20, '→', size=13.5, color='#2B654E', bold=True, lh=1.0, align='center')
 
-box(79, 176, 472, 93, MINT, 10)
-text(93, 202, 'Эксперт', 11.4, GREEN, True)
-x = attachment(164, 186, 'Хронометраж.xlsx')
-attachment(x, 186, 'Запись планёрки', audio=True)
-text(93, 232,
-     'В отеле изменили график подачи белья. Посмотри\n'
-     'замеры и запись. Что ещё проверить до отъезда?',
-     15.6, INK, width=448, leading=21)
+# 3 clean pillars: Engineering practice / Roles & Ownership / Next step
+pillars = [
+    (
+        356, '01', 'Опыт КАДО и за что мы берёмся',
+        'Разбираем записи совещаний, голосовые заметки, таблицы из PDF и связанные листы Excel; проверяем попадание каждой цифры в нужный столбец и возвращаем Excel с рабочими формулами. Настраиваем среду, проверяем расчёты и обучаем команду.',
+    ),
+    (
+        436, '02', 'Что остаётся у РЦК',
+        'Методика, все накопленные приёмы и расчёты, возможность уточнять правила на обычном русском без заявок разработчикам — и полная изоляция аудиозаписей и данных предприятий внутри их проектов.',
+    ),
+    (
+        510, '03', 'Что покажем на эскизе среды и решим вместе',
+        'Сразу после живой проверки Excel покажем на эскизе, как помощник сохраняет улучшенный приём без данных клиента и подсказывает его коллеге на следующем выезде. Вместе с вашим экспертом выберем, где проверить это у вас.',
+    ),
+]
+for y, num, title, body in pillars:
+    line(p3, 36, y - 8, W - 36, y - 8, color=RULE, width=0.6)
+    text_box(p3, 36, y, 34, 24, num, size=14.0, color='#2B654E', bold=True, lh=1.15)
+    text_box(p3, 74, y, 485, 20, title, size=11.0, color='#20382F', bold=True, lh=1.2)
+    h_box = 58 if num == '01' else 48
+    text_box(p3, 74, y + 19, 485, h_box, body, size=9.6, color='#20382F', lh=1.35)
 
-text(45, 293, 'Помощник', 11.6, LIME, True)
-text(45, 317,
-     'На планёрке говорят, что очередь стала короче. В Excel\n'
-     'время глажения есть. А сколько бельё ждало в очереди?\n'
-     'Коллеги брали из журнала время приёма каждой партии\n'
-     'и начала глажения. Успеете взять журнал?',
-     15.4, WHITE, width=500, leading=20)
+# Dark CTA Box — 1-to-1 unified invitation with email!
+rect(p3, 36, 594, W - 72, 168, fill=INK, radius=8)
+text_box(p3, 54, 610, W - 108, 24, '15–20 минут без подготовки с вашей стороны', size=14.5, color='#DCE9A8', bold=True, lh=1.2)
+text_box(
+    p3, 54, 640, W - 108, 110,
+    'Достаточно ответить «да» — сотрудникам ничего собирать не нужно.<br/><br/>'
+    '• <b>Вживую на встрече:</b> учебный журнал по мотивам вашего проекта — меняете <b>09:50 на 09:40</b> и сразу проверяете пересчёт и формулу в Excel.<br/>'
+    '• <b>На эскизе среды:</b> как помощник подсказывает проверенный приём коллеге на следующем выезде.<br/>'
+    '• <b>Итог разговора:</b> вместе с вашим экспертом выбираем, где проверить первый шаг у вас.',
+    size=10.1, color='#FFFFFF', lh=1.38,
+)
 
-box(79, 395, 472, 93, MINT, 10)
-text(93, 421, 'Эксперт', 11.4, GREEN, True)
-x = attachment(164, 405, 'Журнал.xlsx')
-attachment(x, 405, 'Весовая ведомость.xlsx')
-text(93, 451,
-     'А вдруг белья просто стало меньше? Собери график\n'
-     'до и после. Добавь фильтр по весу белья за смену.',
-     15.5, INK, width=448, leading=21)
-
-box(44, 504, 507, 192, WHITE, 11)
-text(59, 530, 'Ожидание перед глажением', 15.5, INK, True)
-text(536, 529, 'Среднее за смену', 11.3, MUTED, align='right')
-line(59, 542, 536, 542)
-for left, label, before, after, accent in (
-    (59, 'Все смены', 50, 30, GREEN),
-    (310, '400–450 кг за смену', 50, 48, GREEN),
-):
-    if left > 295:
-        box(left-5, 547, 186, 23, MINT, 5)
-        line(left+163, 557, left+167, 561, GREEN, 1.2)
-        line(left+167, 561, left+171, 557, GREEN, 1.2)
-    text(left, 564, label, 13.3, INK, True, width=161)
-    for row, (key, value, fill) in enumerate([('До', before, 'A7C6B9'), ('После', after, accent)]):
-        base = 588 + 23*row
-        text(left, base, key, 11.9, MUTED)
-        box(left+45, base-10, 2.25*value, 10, fill, 2)
-        text(left+220, base, f'{value} мин', 13, INK, True, align='right')
-line(295, 553, 295, 616, LINE)
-text(59, 643, 'Все смены — разница 20 минут. При той же загрузке — 2.', 14.6, GREEN, True, width=476)
-box(52, 653, 491, 36, GREEN, 7)
-text(297.5, 677, 'Попробовать самому и продолжить чат', 15.2, WHITE, True,
-     align='center', width=469)
-page.insert_link({'kind': fitz.LINK_URI, 'from': fitz.Rect(52, 653, 543, 689), 'uri': DEMO})
-box(79, 711, 472, 50, LIME, 9)
-text(93, 731, 'Проверим ещё несколько смен. А для коллег сохрани\nоба графика рядом, чтобы сразу видели разницу.',
-     14.4, INK, width=444, leading=19)
-
-# 3. The next expert can adapt the tool without receiving the first hotel's data.
-frame(3)
-text(33, 81, 'МЕСЯЦ СПУСТЯ   /   ДРУГОЙ ОТЕЛЬ', 11.1, GREEN, True)
-text(32, 123, 'Коллега уже на шаг впереди', 31, INK, True, width=532)
-text(33, 161,
-     'Помощник подготовил версию для команды. Эксперт\n'
-     'проверил расчёт и открыл к нему доступ коллегам.\n'
-     'Записи и цифры отеля остались в первом проекте.',
-     15.6, INK, width=529, leading=21)
-box(33, 226, 529, 184, DARK, 14)
-text(51, 252, 'Помощник', 11.5, LIME, True)
-text(544, 252, 'Новый проект    /    Загружен хронометраж', 10.6, FAINT, align='right')
-text(51, 280,
-     'У коллег есть инструмент для сравнения смен\n'
-     'с похожей загрузкой. Возьмите весовую ведомость,\n'
-     'пока вы в отеле. Применить расчёт к вашим замерам?',
-     15.8, WHITE, width=494, leading=21.5)
-box(74, 341, 470, 54, MINT, 9)
-text(88, 363, 'Да. И покажи дневные и ночные смены отдельно.\nУ нас ночью работает только один каток.',
-     15, INK, width=444, leading=20)
-
-text(33, 451, 'Что берёт на себя КАДО', 21, INK, True)
-text(33, 481,
-     'Мы уже настроили работу с документами в корпоративном\n'
-     'ИИ-портале. Сверяем таблицы, находим расхождения\n'
-     'и возвращаем файл Excel с проверяемыми формулами.',
-     15.2, width=529, leading=20.6)
-text(33, 559,
-     'Предлагаем развернуть среду на вашей инфраструктуре,\n'
-     'настроить её по методикам РЦК и научить экспертов\n'
-     'создавать инструменты в чате. Они останутся у центра,\n'
-     'а команда сможет сама уточнять правила расчёта.',
-     15.2, width=529, leading=20.6)
-
-box(33, 650, 529, 122, LIME, 12)
-text(51, 682, '15–20 минут без подготовки с вашей стороны', 18.3, INK, True, width=493)
-text(51, 710,
-     'Покажем, как сверяем журнал и весовую ведомость.\n'
-     'Вместе с вашим экспертом проверим вывод на графике\n'
-     'и выберем задачу для его следующего выезда.',
-     14.9, INK, width=495, leading=20)
-
-doc[0].insert_link({'kind': fitz.LINK_GOTO, 'from': fitz.Rect(365, 744, 566, 773),
-                    'page': 1, 'to': fitz.Point(0, 0)})
 doc.subset_fonts()
-doc.save(str(args.output), garbage=4, deflate=True, no_new_id=True)
+doc.save(str(args.output), garbage=4, deflate=True)
 doc.close()
 
 # Automated verification
@@ -301,13 +446,20 @@ for i, page in enumerate(reader.pages, 1):
 check_doc = fitz.open(args.output)
 all_text = '\n'.join(p.get_text() for p in check_doc)
 assert '\x00' not in all_text and '\ufffd' not in all_text, 'Обнаружены битые глифы в PDF'
+for required in ('Надежды', '55 минут', '09:50', '09:40', 'вес партий', 'голосовые заметки', 'Excel'):
+    assert required in all_text, f'Не найден обязательный текст: {required}'
+for forbidden in (
+    '18 мин', '−37 мин', 'шаблон', 'всё держится на нём', 'за минуту', 'честно разделяем',
+    'обычной папки', 'почему это доказывает замысел', 'самый трудный фундамент',
+    'зоопарк', 'мёртв', 'мертв', 'hermes', 'open webui', 'навыки агента',
+    'системные инструкции', 'harness', 'фреймворк', 'семантик', 'скилл', 'промпт',
+    'классическая разработка', '90 → 48', 'югснаб', 'горничн',
+):
+    assert forbidden not in all_text.lower(), f'Запрещённая фраза в PDF: {forbidden}'
+
 uris = {lnk['uri'] for p in check_doc for lnk in p.get_links() if 'uri' in lnk}
-assert uris == {SRC_APRIL, MAIL, TG, DEMO}, uris
-assert any(a.get('uri') == DEMO for a in check_doc[1].get_links())
-for page in check_doc:
-    assert page.get_text().strip()
-    assert {MAIL, TG} <= {a.get('uri') for a in page.get_links()}
-assert any(a.get('page') == 1 for a in check_doc[0].get_links())
+assert uris == {SRC_APRIL, MAIL, TG}, uris
+assert not any('github' in u.lower() for u in uris)
 
 # Save committed 390px phone preview of Page 2
 if args.phone_preview:
@@ -323,5 +475,4 @@ if args.render_dir:
         page.get_pixmap(matrix=fitz.Matrix(phone_scale, phone_scale)).save(args.render_dir / f'phone-{i}.png')
 check_doc.close()
 
-print(f'OK: {len(reader.pages)} страницы A4, {args.output.stat().st_size} байт, шрифт={FONT_REG.name}, размеры, текст и ссылки проверены')
-
+print(f'OK: {len(reader.pages)} страницы A4, {args.output.stat().st_size} байт, шрифт={FONT_REG.name}, глифы и проверки пройдены')
